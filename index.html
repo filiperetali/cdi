@@ -1,0 +1,543 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>CDI Monitor Brasil — Versão Offline</title>
+<style>
+  :root {
+    --bg: #090D14; --panel: #111827; --panel2: #162032; --line: #1E293B;
+    --text: #F1F5F9; --muted: #94A3B8; --dim: #64748B;
+    --emerald: #10B981; --emerald-soft: rgba(16, 185, 129, 0.12);
+    --sky: #38BDF8; --amber: #F59E0B; --red: #F87171;
+    --mono: "JetBrains Mono", "Cascadia Mono", ui-monospace, Menlo, Consolas, monospace;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; border-color: var(--line); }
+  body { background: var(--bg); color: var(--text); font: 15px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Ubuntu, sans-serif; min-height: 100vh; }
+  header { position: sticky; top: 0; z-index: 10; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 24px; background: rgba(9, 13, 20, 0.88); backdrop-filter: blur(12px); border-bottom: 1px solid var(--line); }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .brand-icon { width: 40px; height: 40px; display: grid; place-items: center; border-radius: 12px; background: var(--emerald-soft); border: 1px solid rgba(16,185,129,0.4); color: var(--emerald); font-size: 20px; }
+  .brand h1 { font-size: 17px; font-weight: 700; letter-spacing: -0.01em; }
+  .brand p { font-size: 12px; color: var(--muted); }
+  .header-right { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .pill { display: inline-flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); border: 1px solid var(--line); background: var(--panel); border-radius: 999px; padding: 6px 12px; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--amber); position: relative; }
+  .dot.live::after { content: ""; position: absolute; inset: 0; border-radius: 50%; background: inherit; animation: ping 1.6s cubic-bezier(0,0,0.2,1) infinite; }
+  .dot.live { background: var(--emerald); }
+  @keyframes ping { 75%, 100% { transform: scale(2.2); opacity: 0; } }
+  main { max-width: 1200px; margin: 0 auto; padding: 28px 20px 60px; }
+  .grid3 { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+  .grid2 { display: grid; gap: 16px; grid-template-columns: 1fr; }
+  @media (min-width: 960px) { .grid2 { grid-template-columns: 7fr 5fr; } }
+  .card { background: rgba(17, 24, 39, 0.75); border: 1px solid var(--line); border-radius: 16px; padding: 20px; transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease; }
+  .card:hover { transform: translateY(-2px); border-color: rgba(16, 185, 129, 0.35); box-shadow: 0 14px 44px -20px rgba(16, 185, 129, 0.4); }
+  .card-label { font-size: 13px; color: var(--muted); font-weight: 600; }
+  .big { display: block; margin-top: 10px; font-family: var(--mono); font-size: 34px; font-weight: 700; letter-spacing: -0.02em; text-shadow: 0 0 26px rgba(16, 185, 129, 0.35); }
+  .big.sm { font-size: 26px; }
+  .sub { margin-top: 10px; font-size: 13px; color: var(--muted); }
+  .sub b { color: var(--emerald); font-family: var(--mono); font-weight: 600; }
+  .sub .sky { color: var(--sky); font-family: var(--mono); }
+  .muted-line { margin-top: 4px; font-size: 12px; color: var(--dim); }
+  .spotlight { background: linear-gradient(135deg, #062E25 0%, #0A2118 60%, #111827 100%); border-color: rgba(16, 185, 129, 0.4); }
+  .badge { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 700; letter-spacing: 0.04em; border-radius: 999px; padding: 4px 10px; }
+  .badge[hidden] { display: none; }
+  .badge.emerald { background: #059669; color: #fff; }
+  .badge.outline { border: 1px solid rgba(16, 185, 129, 0.5); color: #6EE7B7; }
+  .badge.sky { border: 1px solid rgba(56, 189, 248, 0.45); color: var(--sky); }
+  .badge.gold { background: var(--amber); color: #422006; }
+  h2 { font-size: 17px; font-weight: 700; letter-spacing: -0.01em; }
+  .card-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
+  .card-head p { font-size: 12px; color: var(--dim); margin-top: 3px; }
+  .tf-group { display: flex; gap: 6px; flex-wrap: wrap; }
+  .tf { font-size: 12px; font-weight: 600; padding: 7px 12px; border-radius: 10px; border: 1px solid var(--line); background: rgba(2, 6, 23, 0.6); color: var(--muted); cursor: pointer; transition: all 0.2s ease; }
+  .tf:hover { border-color: rgba(16, 185, 129, 0.4); color: #6EE7B7; }
+  .tf.active { background: var(--emerald); border-color: var(--emerald); color: #022C22; box-shadow: 0 0 16px -4px rgba(16,185,129,0.6); }
+  .stats4 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-top: 18px; }
+  @media (min-width: 640px) { .stats4 { grid-template-columns: repeat(4, 1fr); } }
+  .stat { border: 1px solid rgba(30, 41, 59, 0.8); background: rgba(2, 6, 23, 0.45); border-radius: 10px; padding: 10px 12px; }
+  .stat p { font-size: 11px; color: var(--dim); }
+  .stat b { display: block; margin-top: 2px; font-family: var(--mono); font-size: 13px; font-weight: 600; color: var(--text); }
+  .stat b.hl { color: #6EE7B7; }
+  .field { margin-bottom: 14px; }
+  .field label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 6px; }
+  input, select { width: 100%; background: rgba(2, 6, 23, 0.7); border: 1px solid var(--line); border-radius: 10px; color: var(--text); font: inherit; padding: 10px 12px; outline: none; }
+  input:focus, select:focus { border-color: var(--emerald); box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.18); }
+  select option { background: var(--panel); }
+  .result-box { margin-top: 6px; border: 1px solid rgba(16, 185, 129, 0.25); background: rgba(16, 185, 129, 0.07); border-radius: 12px; padding: 16px; }
+  .result-box .big { margin-top: 4px; }
+  .result-box p { font-size: 12px; color: var(--dim); margin-top: 4px; }
+  button.action { display: inline-flex; align-items: center; gap: 8px; background: var(--emerald); color: #022C22; font-weight: 700; font-size: 13px; border: 0; border-radius: 10px; padding: 9px 16px; cursor: pointer; transition: background 0.2s ease; }
+  button.action:hover { background: #34d399; }
+  button.action:disabled { opacity: 0.6; cursor: wait; }
+  .table-wrap { overflow-x: auto; margin-top: 6px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13.5px; min-width: 760px; }
+  th { text-align: left; color: var(--muted); font-weight: 600; font-size: 12px; padding: 10px 12px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  th button { all: unset; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+  th button:hover { color: var(--emerald); }
+  td { padding: 12px; border-bottom: 1px solid rgba(30, 41, 59, 0.7); vertical-align: middle; }
+  tr:hover td { background: rgba(16, 185, 129, 0.03); }
+  tr.champ td { background: rgba(16, 185, 129, 0.06); border-left: 2px solid var(--emerald); }
+  tr.alt td { background: rgba(15, 23, 42, 0.55); }
+  td.num, th.num { text-align: right; font-family: var(--mono); }
+  td .name { font-weight: 600; color: var(--text); }
+  td .rate { font-size: 11.5px; color: var(--dim); }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .svg-wrap { margin-top: 10px; }
+  svg { width: 100%; height: auto; display: block; }
+  .legend { display: flex; gap: 18px; font-size: 12px; color: var(--muted); margin-top: 8px; }
+  .legend span i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; }
+  .acc-grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+  footer { max-width: 1200px; margin: 0 auto; padding: 0 20px 40px; text-align: center; font-size: 12px; color: var(--dim); line-height: 1.7; }
+  footer a { color: var(--sky); }
+  .empty { display: grid; place-items: center; min-height: 120px; border: 1px dashed var(--line); border-radius: 12px; color: var(--dim); font-size: 13px; }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <div class="brand-icon">↗</div>
+    <div>
+      <h1>CDI Monitor Brasil</h1>
+      <p>Rentabilidade diária — Banco Central do Brasil · versão offline</p>
+    </div>
+  </div>
+  <div class="header-right">
+    <span class="pill"><span class="dot" id="status-dot"></span><span id="status-text">Carregando…</span></span>
+    <span class="pill" id="last-updated">Atualizado --</span>
+    <button class="action" id="btn-sync" data-testid="btn-refresh-rates">↻ Sincronizar</button>
+  </div>
+</header>
+
+<main>
+  <section class="grid3" aria-live="polite">
+    <div class="card">
+      <div class="card-label">CDI do dia</div>
+      <span class="big" id="hero-cdi-daily" data-testid="hero-cdi-daily-rate">--</span>
+      <div class="sub">Equivalente a <b id="hero-cdi-annual">--</b> a.a.</div>
+      <div class="muted-line" id="hero-cdi-brl">-- por R$ 10.000 em um dia útil</div>
+    </div>
+    <div class="card">
+      <div class="card-label">Meta Selic (Copom)</div>
+      <span class="big" id="hero-selic" data-testid="hero-selic-meta-rate">--</span>
+      <div class="sub">Diária equivalente <span class="sky" id="hero-selic-daily">--</span></div>
+      <div class="muted-line" id="hero-ipca">IPCA 12 meses: --</div>
+    </div>
+    <div class="card">
+      <div class="card-label">Spread CDI × Selic</div>
+      <span class="big" id="hero-spread" data-testid="hero-spread-rate">--</span>
+      <div class="sub" id="hero-trend">—</div>
+      <div class="muted-line" id="hero-poupanca">Poupança hoje: --</div>
+    </div>
+  </section>
+
+  <section class="grid2" style="margin-top:16px">
+    <div class="card spotlight" data-testid="spotlight-champion-card">
+      <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap">
+        <span class="badge emerald">★ MAIS RENTÁVEL DO DIA</span>
+        <span class="badge outline" id="champ-taxfree" hidden>✓ Isento de IR</span>
+      </div>
+      <h2 style="margin-top:12px;font-size:22px" id="champ-name" data-testid="spotlight-champion-asset-name">Aguardando dados…</h2>
+      <div class="muted-line" id="champ-desc">Maior rendimento líquido entre os produtos monitorados</div>
+      <span class="big" id="champ-yield" data-testid="spotlight-champion-daily-yield">--</span>
+      <div class="stats4">
+        <div class="stat"><p>Bruto / dia</p><b id="champ-gross">--</b></div>
+        <div class="stat"><p>Anual líquida</p><b id="champ-annual">--</b></div>
+        <div class="stat"><p>IR aplicado</p><b id="champ-ir">--</b></div>
+        <div class="stat"><p>Ganho no dia (R$ 10 mil)</p><b class="hl" id="champ-brl">--</b></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <div><h2>▦ Simulador rápido</h2><p>Projete o rendimento líquido em qualquer produto monitorado.</p></div>
+      </div>
+      <div class="field">
+        <label for="sim-amount">Valor investido (R$)</label>
+        <input id="sim-amount" data-testid="calculator-investment-input" type="number" min="100" step="100" value="10000" />
+      </div>
+      <div class="field">
+        <label for="sim-days">Prazo (define a faixa de IR)</label>
+        <select id="sim-days" data-testid="calculator-days-select">
+          <option value="30">30 dias úteis (IR 22,5%)</option>
+          <option value="90">90 dias úteis (IR 22,5%)</option>
+          <option value="180">180 dias úteis (IR 22,5%)</option>
+          <option value="360" selected>360 dias úteis (IR 20%)</option>
+          <option value="720">720 dias úteis (IR 17,5%)</option>
+          <option value="1080">1080 dias úteis (IR 15%)</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="sim-product">Produto</label>
+        <select id="sim-product" data-testid="calculator-product-select"></select>
+      </div>
+      <div class="result-box">
+        <p id="sim-result-label">Resultado líquido em 360 dias úteis</p>
+        <span class="big sm" id="sim-result" data-testid="calculator-result-net">--</span>
+        <p id="sim-result-sub">--</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="card" style="margin-top:16px">
+    <div class="card-head">
+      <div>
+        <h2>Histórico do rendimento diário</h2>
+        <p>CDI publicado pelo BCB × Selic diária equivalente (% ao dia útil)</p>
+      </div>
+      <div class="tf-group" id="tf-group" role="group" aria-label="Período do gráfico"></div>
+    </div>
+    <div class="legend">
+      <span><i style="background:var(--emerald)"></i>CDI</span>
+      <span><i style="background:var(--sky)"></i>Selic diária equiv.</span>
+    </div>
+    <div class="svg-wrap" id="chart" data-testid="chart-container-yield"></div>
+  </section>
+
+  <section class="acc-grid" style="margin-top:16px" id="acc-grid"></section>
+
+  <section class="card" style="margin-top:16px">
+    <div class="card-head">
+      <div>
+        <h2>Ranking de investimentos atrelados ao CDI</h2>
+        <p id="rank-sub">Rendimento por dia útil — LCI/LCA e poupança isentos</p>
+      </div>
+      <span class="badge outline" id="rank-base">Base: R$ 10.000 investidos</span>
+    </div>
+    <div class="table-wrap" data-testid="table-investments-container">
+      <table>
+        <thead>
+          <tr>
+            <th>Ativo</th>
+            <th>Tipo</th>
+            <th class="num">Bruto / dia</th>
+            <th class="num"><button id="sort-net" data-testid="table-sort-net-yield">Líquido / dia ▲▼</button></th>
+            <th class="num">Anual líquido</th>
+            <th class="num">Ganho no dia</th>
+            <th>Etiquetas</th>
+          </tr>
+        </thead>
+        <tbody id="rank-body"></tbody>
+      </table>
+    </div>
+  </section>
+</main>
+
+<footer>
+  Fontes oficiais: BCB/SGS — séries 12 (CDI diária), 432 (Meta Selic), 196 (Poupança) e 16122 (IPCA 12 meses).<br />
+  Este arquivo é autocontido: com internet, sincroniza os dados do painel web automaticamente; sem internet, exibe os dados embutidos de <b id="snap-date" style="color:var(--muted)">--</b>.<br />
+  Painel completo: <a id="app-link" href="#">CDI Monitor Brasil (web)</a> · Dados incorporados em <span id="generated-at">--</span>. Projeções didáticas com IR regressivo; não é recomendação de investimento.
+</footer>
+
+<script>
+"use strict";
+
+// ---- dados embutidos no momento da geração (fallback sem internet) ----
+const SNAPSHOT = {"overview": {"status": "live", "data_date": "2026-12-10", "updated_at": "2026-12-11T21:35:52.285000Z", "cdi_daily": 0.050788, "cdi_annual": 13.649989315282562, "selic_meta": 13.75, "selic_daily": 0.051137226116937384, "ipca_12m": 0.25, "poupanca_monthly": 0.6714, "accumulated": {"month": 0.4070269719505637, "year": 13.232834163176822, "ltm": 14.298776401246727, "annual_projection": 13.649989315282562}, "champion": {"id": "cdb-120", "name": "CDB 120% do CDI", "product_type": "CDB", "rate_label": "120% do CDI", "tax_free": false, "ir_percent": 22.5, "daily_gross": 0.0609, "daily_net": 0.0472, "annual_net": 12.64, "yield_amount_daily": 4.72, "yield_amount_horizon": 142.67, "beats_cdi": false}}, "history": [{"date": "2021-12-07", "cdi": 0.029256, "selic": 0.0511}, {"date": "2021-12-08", "cdi": 0.029256, "selic": 0.0511}, {"date": "2021-12-09", "cdi": 0.034749, "selic": 0.0511}, {"date": "2021-12-10", "cdi": 0.034749, "selic": 0.0511}, {"date": "2021-12-13", "cdi": 0.034749, "selic": 0.0511}, {"date": "2021-12-14", "cdi": 0.034749, "selic": 0.0511}, {"date": "2021-12-15", "cdi": 0.034749, "selic": 0.0511}, {"date": "2021-12-16", "cdi": 0.034749, "selic": 0.0511}, {"date": "2021-12-17", "cdi": 0.034749, "selic": 0.0511}, {"date": "2021-12-20", "cdi": 0.034749, "selic": 0.0511}, {"date": "2021-12-21", "cdi": 0.034749, "selic": 0.0511}, {"date": "2021-12-22", "cdi": 0.034749, "selic": 0.0511}, {"date": "2021-12-23", "cdi": 0.034749, "selic": 0.0511}, {"date": "2021-12-24", "cdi": 0.034749, "selic": 0.0511}, {"date": "2021-12-27", "cdi": 0.034749, "selic": 0.0511}, {"date": "2021-12-28", "cdi": 0.034749, "selic": 0.0511}, {"date": "2021-12-29", "cdi": 0.034749, "selic": 0.0511}, {"date": "2021-12-30", "cdi": 0.034749, "selic": 0.0511}, {"date": "2021-12-31", "cdi": 0.034749, "selic": 0.0511}, {"date": "2022-01-03", "cdi": 0.034749, "selic": 0.0511}, {"date": "2022-01-04", "cdi": 0.034749, "selic": 0.0511}, {"date": "2022-01-05", "cdi": 0.034749, "selic": 0.0511}, {"date": "2022-01-06", "cdi": 0.034749, "selic": 0.0511}, {"date": "2022-01-07", "cdi": 0.034749, "selic": 0.0511}, {"date": "2022-01-10", "cdi": 0.034749, "selic": 0.0511}, {"date": "2022-01-11", "cdi": 0.034749, "selic": 0.0511}, {"date": "2022-01-12", "cdi": 0.034749, "selic": 0.0511}, {"date": "2022-01-13", "cdi": 0.034749, "selic": 0.0511}, {"date": "2022-01-14", "cdi": 0.034749, "selic": 0.0511}, {"date": "2022-01-17", "cdi": 0.034749, "selic": 0.0511}, {"date": "2022-01-18", "cdi": 0.034749, "selic": 0.0511}, {"date": "2022-01-19", "cdi": 0.034749, "selic": 0.0511}, {"date": "2022-01-20", "cdi": 0.034749, "selic": 0.0511}, {"date": "2022-01-21", "cdi": 0.034749, "selic": 0.0511}, {"date": "2022-01-24", "cdi": 0.034749, "selic": 0.0511}, {"date": "2022-01-25", "cdi": 0.034749, "selic": 0.0511}, {"date": "2022-01-26", "cdi": 0.034749, "selic": 0.0511}, {"date": "2022-01-27", "cdi": 0.034749, "selic": 0.0511}, {"date": "2022-01-28", "cdi": 0.034749, "selic": 0.0511}, {"date": "2022-01-31", "cdi": 0.034749, "selic": 0.0511}, {"date": "2022-02-01", "cdi": 0.034749, "selic": 0.0511}, {"date": "2022-02-02", "cdi": 0.034749, "selic": 0.0511}, {"date": "2022-02-03", "cdi": 0.040168, "selic": 0.0511}, {"date": "2022-02-04", "cdi": 0.040168, "selic": 0.0511}, {"date": "2022-02-07", "cdi": 0.040168, "selic": 0.0511}, {"date": "2022-02-08", "cdi": 0.040168, "selic": 0.0511}, {"date": "2022-02-09", "cdi": 0.040168, "selic": 0.0511}, {"date": "2022-02-10", "cdi": 0.040168, "selic": 0.0511}, {"date": "2022-02-11", "cdi": 0.040168, "selic": 0.0511}, {"date": "2022-02-14", "cdi": 0.040168, "selic": 0.0511}, {"date": "2022-02-15", "cdi": 0.040168, "selic": 0.0511}, {"date": "2022-02-16", "cdi": 0.040168, "selic": 0.0511}, {"date": "2022-02-17", "cdi": 0.040168, "selic": 0.0511}, {"date": "2022-02-18", "cdi": 0.040168, "selic": 0.0511}, {"date": "2022-02-21", "cdi": 0.040168, "selic": 0.0511}, {"date": "2022-02-22", "cdi": 0.040168, "selic": 0.0511}, {"date": "2022-02-23", "cdi": 0.040168, "selic": 0.0511}, {"date": "2022-02-24", "cdi": 0.040168, "selic": 0.0511}, {"date": "2022-02-25", "cdi": 0.040168, "selic": 0.0511}, {"date": "2022-03-02", "cdi": 0.040168, "selic": 0.0511}, {"date": "2022-03-03", "cdi": 0.040168, "selic": 0.0511}, {"date": "2022-03-04", "cdi": 0.040168, "selic": 0.0511}, {"date": "2022-03-07", "cdi": 0.040168, "selic": 0.0511}, {"date": "2022-03-08", "cdi": 0.040168, "selic": 0.0511}, {"date": "2022-03-09", "cdi": 0.040168, "selic": 0.0511}, {"date": "2022-03-10", "cdi": 0.040168, "selic": 0.0511}, {"date": "2022-03-11", "cdi": 0.040168, "selic": 0.0511}, {"date": "2022-03-14", "cdi": 0.040168, "selic": 0.0511}, {"date": "2022-03-15", "cdi": 0.040168, "selic": 0.0511}, {"date": "2022-03-16", "cdi": 0.040168, "selic": 0.0511}, {"date": "2022-03-17", "cdi": 0.043739, "selic": 0.0511}, {"date": "2022-03-18", "cdi": 0.043739, "selic": 0.0511}, {"date": "2022-03-21", "cdi": 0.043739, "selic": 0.0511}, {"date": "2022-03-22", "cdi": 0.043739, "selic": 0.0511}, {"date": "2022-03-23", "cdi": 0.043739, "selic": 0.0511}, {"date": "2022-03-24", "cdi": 0.043739, "selic": 0.0511}, {"date": "2022-03-25", "cdi": 0.043739, "selic": 0.0511}, {"date": "2022-03-28", "cdi": 0.043739, "selic": 0.0511}, {"date": "2022-03-29", "cdi": 0.043739, "selic": 0.0511}, {"date": "2022-03-30", "cdi": 0.043739, "selic": 0.0511}, {"date": "2022-03-31", "cdi": 0.043739, "selic": 0.0511}, {"date": "2022-04-01", "cdi": 0.043739, "selic": 0.0511}, {"date": "2022-04-04", "cdi": 0.043739, "selic": 0.0511}, {"date": "2022-04-05", "cdi": 0.043739, "selic": 0.0511}, {"date": "2022-04-06", "cdi": 0.043739, "selic": 0.0511}, {"date": "2022-04-07", "cdi": 0.043739, "selic": 0.0511}, {"date": "2022-04-08", "cdi": 0.043739, "selic": 0.0511}, {"date": "2022-04-11", "cdi": 0.043739, "selic": 0.0511}, {"date": "2022-04-12", "cdi": 0.043739, "selic": 0.0511}, {"date": "2022-04-13", "cdi": 0.043739, "selic": 0.0511}, {"date": "2022-04-14", "cdi": 0.043739, "selic": 0.0511}, {"date": "2022-04-18", "cdi": 0.043739, "selic": 0.0511}, {"date": "2022-04-19", "cdi": 0.043739, "selic": 0.0511}, {"date": "2022-04-20", "cdi": 0.043739, "selic": 0.0511}, {"date": "2022-04-22", "cdi": 0.043739, "selic": 0.0511}, {"date": "2022-04-25", "cdi": 0.043739, "selic": 0.0511}, {"date": "2022-04-26", "cdi": 0.043739, "selic": 0.0511}, {"date": "2022-04-27", "cdi": 0.043739, "selic": 0.0511}, {"date": "2022-04-28", "cdi": 0.043739, "selic": 0.0511}, {"date": "2022-04-29", "cdi": 0.043739, "selic": 0.0511}, {"date": "2022-05-02", "cdi": 0.043739, "selic": 0.0511}, {"date": "2022-05-03", "cdi": 0.043739, "selic": 0.0511}, {"date": "2022-05-04", "cdi": 0.043739, "selic": 0.0511}, {"date": "2022-05-05", "cdi": 0.047279, "selic": 0.0511}, {"date": "2022-05-06", "cdi": 0.047279, "selic": 0.0511}, {"date": "2022-05-09", "cdi": 0.047279, "selic": 0.0511}, {"date": "2022-05-10", "cdi": 0.047279, "selic": 0.0511}, {"date": "2022-05-11", "cdi": 0.047279, "selic": 0.0511}, {"date": "2022-05-12", "cdi": 0.047279, "selic": 0.0511}, {"date": "2022-05-13", "cdi": 0.047279, "selic": 0.0511}, {"date": "2022-05-16", "cdi": 0.047279, "selic": 0.0511}, {"date": "2022-05-17", "cdi": 0.047279, "selic": 0.0511}, {"date": "2022-05-18", "cdi": 0.047279, "selic": 0.0511}, {"date": "2022-05-19", "cdi": 0.047279, "selic": 0.0511}, {"date": "2022-05-20", "cdi": 0.047279, "selic": 0.0511}, {"date": "2022-05-23", "cdi": 0.047279, "selic": 0.0511}, {"date": "2022-05-24", "cdi": 0.047279, "selic": 0.0511}, {"date": "2022-05-25", "cdi": 0.047279, "selic": 0.0511}, {"date": "2022-05-26", "cdi": 0.047279, "selic": 0.0511}, {"date": "2022-05-27", "cdi": 0.047279, "selic": 0.0511}, {"date": "2022-05-30", "cdi": 0.047279, "selic": 0.0511}, {"date": "2022-05-31", "cdi": 0.047279, "selic": 0.0511}, {"date": "2022-06-01", "cdi": 0.047279, "selic": 0.0511}, {"date": "2022-06-02", "cdi": 0.047279, "selic": 0.0511}, {"date": "2022-06-03", "cdi": 0.047279, "selic": 0.0511}, {"date": "2022-06-06", "cdi": 0.047279, "selic": 0.0511}, {"date": "2022-06-07", "cdi": 0.047279, "selic": 0.0511}, {"date": "2022-06-08", "cdi": 0.047279, "selic": 0.0511}, {"date": "2022-06-09", "cdi": 0.047279, "selic": 0.0511}, {"date": "2022-06-10", "cdi": 0.047279, "selic": 0.0511}, {"date": "2022-06-13", "cdi": 0.047279, "selic": 0.0511}, {"date": "2022-06-14", "cdi": 0.047279, "selic": 0.0511}, {"date": "2022-06-15", "cdi": 0.047279, "selic": 0.0511}, {"date": "2022-06-17", "cdi": 0.049037, "selic": 0.0511}, {"date": "2022-06-20", "cdi": 0.049037, "selic": 0.0511}, {"date": "2022-06-21", "cdi": 0.049037, "selic": 0.0511}, {"date": "2022-06-22", "cdi": 0.049037, "selic": 0.0511}, {"date": "2022-06-23", "cdi": 0.049037, "selic": 0.0511}, {"date": "2022-06-24", "cdi": 0.049037, "selic": 0.0511}, {"date": "2022-06-27", "cdi": 0.049037, "selic": 0.0511}, {"date": "2022-06-28", "cdi": 0.049037, "selic": 0.0511}, {"date": "2022-06-29", "cdi": 0.049037, "selic": 0.0511}, {"date": "2022-06-30", "cdi": 0.049037, "selic": 0.0511}, {"date": "2022-07-01", "cdi": 0.049037, "selic": 0.0511}, {"date": "2022-07-04", "cdi": 0.049037, "selic": 0.0511}, {"date": "2022-07-05", "cdi": 0.049037, "selic": 0.0511}, {"date": "2022-07-06", "cdi": 0.049037, "selic": 0.0511}, {"date": "2022-07-07", "cdi": 0.049037, "selic": 0.0511}, {"date": "2022-07-08", "cdi": 0.049037, "selic": 0.0511}, {"date": "2022-07-11", "cdi": 0.049037, "selic": 0.0511}, {"date": "2022-07-12", "cdi": 0.049037, "selic": 0.0511}, {"date": "2022-07-13", "cdi": 0.049037, "selic": 0.0511}, {"date": "2022-07-14", "cdi": 0.049037, "selic": 0.0511}, {"date": "2022-07-15", "cdi": 0.049037, "selic": 0.0511}, {"date": "2022-07-18", "cdi": 0.049037, "selic": 0.0511}, {"date": "2022-07-19", "cdi": 0.049037, "selic": 0.0511}, {"date": "2022-07-20", "cdi": 0.049037, "selic": 0.0511}, {"date": "2022-07-21", "cdi": 0.049037, "selic": 0.0511}, {"date": "2022-07-22", "cdi": 0.049037, "selic": 0.0511}, {"date": "2022-07-25", "cdi": 0.049037, "selic": 0.0511}, {"date": "2022-07-26", "cdi": 0.049037, "selic": 0.0511}, {"date": "2022-07-27", "cdi": 0.049037, "selic": 0.0511}, {"date": "2022-07-28", "cdi": 0.049037, "selic": 0.0511}, {"date": "2022-07-29", "cdi": 0.049037, "selic": 0.0511}, {"date": "2022-08-01", "cdi": 0.049037, "selic": 0.0511}, {"date": "2022-08-02", "cdi": 0.049037, "selic": 0.0511}, {"date": "2022-08-03", "cdi": 0.049037, "selic": 0.0511}, {"date": "2022-08-04", "cdi": 0.050788, "selic": 0.0511}, {"date": "2022-08-05", "cdi": 0.050788, "selic": 0.0511}, {"date": "2022-08-08", "cdi": 0.050788, "selic": 0.0511}, {"date": "2022-08-09", "cdi": 0.050788, "selic": 0.0511}, {"date": "2022-08-10", "cdi": 0.050788, "selic": 0.0511}, {"date": "2022-08-11", "cdi": 0.050788, "selic": 0.0511}, {"date": "2022-08-12", "cdi": 0.050788, "selic": 0.0511}, {"date": "2022-08-15", "cdi": 0.050788, "selic": 0.0511}, {"date": "2022-08-16", "cdi": 0.050788, "selic": 0.0511}, {"date": "2022-08-17", "cdi": 0.050788, "selic": 0.0511}, {"date": "2022-08-18", "cdi": 0.050788, "selic": 0.0511}, {"date": "2022-08-19", "cdi": 0.050788, "selic": 0.0511}, {"date": "2022-08-22", "cdi": 0.050788, "selic": 0.0511}, {"date": "2022-08-23", "cdi": 0.050788, "selic": 0.0511}, {"date": "2022-08-24", "cdi": 0.050788, "selic": 0.0511}, {"date": "2022-08-25", "cdi": 0.050788, "selic": 0.0511}, {"date": "2022-08-26", "cdi": 0.050788, "selic": 0.0511}, {"date": "2022-08-29", "cdi": 0.050788, "selic": 0.0511}, {"date": "2022-08-30", "cdi": 0.050788, "selic": 0.0511}, {"date": "2022-08-31", "cdi": 0.050788, "selic": 0.0511}, {"date": "2022-09-01", "cdi": 0.050788, "selic": 0.0511}, {"date": "2022-09-02", "cdi": 0.050788, "selic": 0.0511}, {"date": "2022-09-05", "cdi": 0.050788, "selic": 0.0511}, {"date": "2022-09-06", "cdi": 0.050788, "selic": 0.0511}, {"date": "2022-09-08", "cdi": 0.050788, "selic": 0.0511}, {"date": "2022-09-09", "cdi": 0.050788, "selic": 0.0511}, {"date": "2022-09-12", "cdi": 0.050788, "selic": 0.0511}, {"date": "2022-09-13", "cdi": 0.050788, "selic": 0.0511}, {"date": "2022-09-14", "cdi": 0.050788, "selic": 0.0511}, {"date": "2022-09-15", "cdi": 0.050788, "selic": 0.0511}, {"date": "2022-09-16", "cdi": 0.050788, "selic": 0.0511}, {"date": "2022-09-19", "cdi": 0.050788, "selic": 0.0511}, {"date": "2022-09-20", "cdi": 0.050788, "selic": 0.0511}, {"date": "2022-09-21", "cdi": 0.050788, "selic": 0.0511}, {"date": "2022-09-22", "cdi": 0.050788, "selic": 0.0511}, {"date": "2022-09-23", "cdi": 0.050788, "selic": 0.0511}, {"date": "2022-09-26", "cdi": 0.050788, "selic": 0.0511}, {"date": "2022-09-27", "cdi": 0.050788, "selic": 0.0511}, {"date": "2022-09-28", "cdi": 0.050788, "selic": 0.0511}, {"date": "2022-09-29", "cdi": 0.050788, "selic": 0.0511}, {"date": "2022-09-30", "cdi": 0.050788, "selic": 0.0511}, {"date": "2022-10-03", "cdi": 0.050788, "selic": 0.0511}, {"date": "2022-10-04", "cdi": 0.050788, "selic": 0.0511}, {"date": "2022-10-05", "cdi": 0.050788, "selic": 0.0511}, {"date": "2022-10-06", "cdi": 0.050788, "selic": 0.0511}, {"date": "2022-10-07", "cdi": 0.050788, "selic": 0.0511}, {"date": "2022-10-10", "cdi": 0.050788, "selic": 0.0511}, {"date": "2022-10-11", "cdi": 0.050788, "selic": 0.0511}, {"date": "2022-10-13", "cdi": 0.050788, "selic": 0.0511}, {"date": "2022-10-14", "cdi": 0.050788, "selic": 0.0511}, {"date": "2022-10-17", "cdi": 0.050788, "selic": 0.0511}, {"date": "2022-10-18", "cdi": 0.050788, "selic": 0.0511}, {"date": "2022-10-19", "cdi": 0.050788, "selic": 0.0511}, {"date": "2022-10-20", "cdi": 0.050788, "selic": 0.0511}, {"date": "2022-10-21", "cdi": 0.050788, "selic": 0.0511}, {"date": "2022-10-24", "cdi": 0.050788, "selic": 0.0511}, {"date": "2022-10-25", "cdi": 0.050788, "selic": 0.0511}, {"date": "2022-10-26", "cdi": 0.050788, "selic": 0.0511}, {"date": "2022-10-27", "cdi": 0.050788, "selic": 0.0511}, {"date": "2022-10-28", "cdi": 0.050788, "selic": 0.0511}, {"date": "2022-10-31", "cdi": 0.050788, "selic": 0.0511}, {"date": "2022-11-01", "cdi": 0.050788, "selic": 0.0511}, {"date": "2022-11-03", "cdi": 0.050788, "selic": 0.0511}, {"date": "2022-11-04", "cdi": 0.050788, "selic": 0.0511}, {"date": "2022-11-07", "cdi": 0.050788, "selic": 0.0511}, {"date": "2022-11-08", "cdi": 0.050788, "selic": 0.0511}, {"date": "2022-11-09", "cdi": 0.050788, "selic": 0.0511}, {"date": "2022-11-10", "cdi": 0.050788, "selic": 0.0511}, {"date": "2022-11-11", "cdi": 0.050788, "selic": 0.0511}, {"date": "2022-11-14", "cdi": 0.050788, "selic": 0.0511}, {"date": "2022-11-16", "cdi": 0.050788, "selic": 0.0511}, {"date": "2022-11-17", "cdi": 0.050788, "selic": 0.0511}, {"date": "2022-11-18", "cdi": 0.050788, "selic": 0.0511}, {"date": "2022-11-21", "cdi": 0.050788, "selic": 0.0511}, {"date": "2022-11-22", "cdi": 0.050788, "selic": 0.0511}, {"date": "2022-11-23", "cdi": 0.050788, "selic": 0.0511}, {"date": "2022-11-24", "cdi": 0.050788, "selic": 0.0511}, {"date": "2022-11-25", "cdi": 0.050788, "selic": 0.0511}, {"date": "2022-11-28", "cdi": 0.050788, "selic": 0.0511}, {"date": "2022-11-29", "cdi": 0.050788, "selic": 0.0511}, {"date": "2022-11-30", "cdi": 0.050788, "selic": 0.0511}, {"date": "2022-12-01", "cdi": 0.050788, "selic": 0.0511}, {"date": "2022-12-02", "cdi": 0.050788, "selic": 0.0511}, {"date": "2022-12-05", "cdi": 0.050788, "selic": 0.0511}, {"date": "2022-12-06", "cdi": 0.050788, "selic": 0.0511}, {"date": "2022-12-07", "cdi": 0.050788, "selic": 0.0511}, {"date": "2022-12-08", "cdi": 0.050788, "selic": 0.0511}, {"date": "2022-12-09", "cdi": 0.050788, "selic": 0.0511}, {"date": "2022-12-12", "cdi": 0.050788, "selic": 0.0511}, {"date": "2022-12-13", "cdi": 0.050788, "selic": 0.0511}, {"date": "2022-12-14", "cdi": 0.050788, "selic": 0.0511}, {"date": "2022-12-15", "cdi": 0.050788, "selic": 0.0511}, {"date": "2022-12-16", "cdi": 0.050788, "selic": 0.0511}, {"date": "2022-12-19", "cdi": 0.050788, "selic": 0.0511}, {"date": "2022-12-20", "cdi": 0.050788, "selic": 0.0511}, {"date": "2022-12-21", "cdi": 0.050788, "selic": 0.0511}, {"date": "2022-12-22", "cdi": 0.050788, "selic": 0.0511}, {"date": "2022-12-23", "cdi": 0.050788, "selic": 0.0511}, {"date": "2022-12-26", "cdi": 0.050788, "selic": 0.0511}, {"date": "2022-12-27", "cdi": 0.050788, "selic": 0.0511}, {"date": "2022-12-28", "cdi": 0.050788, "selic": 0.0511}, {"date": "2022-12-29", "cdi": 0.050788, "selic": 0.0511}, {"date": "2022-12-30", "cdi": 0.050788, "selic": 0.0511}, {"date": "2023-01-02", "cdi": 0.050788, "selic": 0.0511}, {"date": "2023-01-03", "cdi": 0.050788, "selic": 0.0511}, {"date": "2023-01-04", "cdi": 0.050788, "selic": 0.0511}, {"date": "2023-01-05", "cdi": 0.050788, "selic": 0.0511}, {"date": "2023-01-06", "cdi": 0.050788, "selic": 0.0511}, {"date": "2023-01-09", "cdi": 0.050788, "selic": 0.0511}, {"date": "2023-01-10", "cdi": 0.050788, "selic": 0.0511}, {"date": "2023-01-11", "cdi": 0.050788, "selic": 0.0511}, {"date": "2023-01-12", "cdi": 0.050788, "selic": 0.0511}, {"date": "2023-01-13", "cdi": 0.050788, "selic": 0.0511}, {"date": "2023-01-16", "cdi": 0.050788, "selic": 0.0511}, {"date": "2023-01-17", "cdi": 0.050788, "selic": 0.0511}, {"date": "2023-01-18", "cdi": 0.050788, "selic": 0.0511}, {"date": "2023-01-19", "cdi": 0.050788, "selic": 0.0511}, {"date": "2023-01-20", "cdi": 0.050788, "selic": 0.0511}, {"date": "2023-01-23", "cdi": 0.050788, "selic": 0.0511}, {"date": "2023-01-24", "cdi": 0.050788, "selic": 0.0511}, {"date": "2023-01-25", "cdi": 0.050788, "selic": 0.0511}, {"date": "2023-01-26", "cdi": 0.050788, "selic": 0.0511}, {"date": "2023-01-27", "cdi": 0.050788, "selic": 0.0511}, {"date": "2023-01-30", "cdi": 0.050788, "selic": 0.0511}, {"date": "2023-01-31", "cdi": 0.050788, "selic": 0.0511}, {"date": "2023-02-01", "cdi": 0.050788, "selic": 0.0511}, {"date": "2023-02-02", "cdi": 0.050788, "selic": 0.0511}, {"date": "2023-02-03", "cdi": 0.050788, "selic": 0.0511}, {"date": "2023-02-06", "cdi": 0.050788, "selic": 0.0511}, {"date": "2023-02-07", "cdi": 0.050788, "selic": 0.0511}, {"date": "2023-02-08", "cdi": 0.050788, "selic": 0.0511}, {"date": "2023-02-09", "cdi": 0.050788, "selic": 0.0511}, {"date": "2023-02-10", "cdi": 0.050788, "selic": 0.0511}, {"date": "2023-02-13", "cdi": 0.050788, "selic": 0.0511}, {"date": "2023-02-14", "cdi": 0.050788, "selic": 0.0511}, {"date": "2023-02-15", "cdi": 0.050788, "selic": 0.0511}, {"date": "2023-02-16", "cdi": 0.050788, "selic": 0.0511}, {"date": "2023-02-17", "cdi": 0.050788, "selic": 0.0511}, {"date": "2023-02-22", "cdi": 0.050788, "selic": 0.0511}, {"date": "2023-02-23", "cdi": 0.050788, "selic": 0.0511}, {"date": "2023-02-24", "cdi": 0.050788, "selic": 0.0511}, {"date": "2023-02-27", "cdi": 0.050788, "selic": 0.0511}, {"date": "2023-02-28", "cdi": 0.050788, "selic": 0.0511}, {"date": "2023-03-01", "cdi": 0.050788, "selic": 0.0511}, {"date": "2023-03-02", "cdi": 0.050788, "selic": 0.0511}, {"date": "2023-03-03", "cdi": 0.050788, "selic": 0.0511}, {"date": "2023-03-06", "cdi": 0.050788, "selic": 0.0511}, {"date": "2023-03-07", "cdi": 0.050788, "selic": 0.0511}, {"date": "2023-03-08", "cdi": 0.050788, "selic": 0.0511}, {"date": "2023-03-09", "cdi": 0.050788, "selic": 0.0511}, {"date": "2023-03-10", "cdi": 0.050788, "selic": 0.0511}, {"date": "2023-03-13", "cdi": 0.050788, "selic": 0.0511}, {"date": "2023-03-14", "cdi": 0.050788, "selic": 0.0511}, {"date": "2023-03-15", "cdi": 0.050788, "selic": 0.0511}, {"date": "2023-03-16", "cdi": 0.050788, "selic": 0.0511}, {"date": "2023-03-17", "cdi": 0.050788, "selic": 0.0511}, {"date": "2023-03-20", "cdi": 0.050788, "selic": 0.0511}, {"date": "2023-03-21", "cdi": 0.050788, "selic": 0.0511}, {"date": "2023-03-22", "cdi": 0.050788, "selic": 0.0511}, {"date": "2023-03-23", "cdi": 0.050788, "selic": 0.0511}, {"date": "2023-03-24", "cdi": 0.050788, "selic": 0.0511}, {"date": "2023-03-27", "cdi": 0.050788, "selic": 0.0511}, {"date": "2023-03-28", "cdi": 0.050788, "selic": 0.0511}, {"date": "2023-03-29", "cdi": 0.050788, "selic": 0.0511}, {"date": "2023-03-30", "cdi": 0.050788, "selic": 0.0511}, {"date": "2023-03-31", "cdi": 0.050788, "selic": 0.0511}, {"date": "2023-04-03", "cdi": 0.050788, "selic": 0.0511}, {"date": "2023-04-04", "cdi": 0.050788, "selic": 0.0511}, {"date": "2023-04-05", "cdi": 0.050788, "selic": 0.0511}, {"date": "2023-04-06", "cdi": 0.050788, "selic": 0.0511}, {"date": "2023-04-10", "cdi": 0.050788, "selic": 0.0511}, {"date": "2023-04-11", "cdi": 0.050788, "selic": 0.0511}, {"date": "2023-04-12", "cdi": 0.050788, "selic": 0.0511}, {"date": "2023-04-13", "cdi": 0.050788, "selic": 0.0511}, {"date": "2023-04-14", "cdi": 0.050788, "selic": 0.0511}, {"date": "2023-04-17", "cdi": 0.050788, "selic": 0.0511}, {"date": "2023-04-18", "cdi": 0.050788, "selic": 0.0511}, {"date": "2023-04-19", "cdi": 0.050788, "selic": 0.0511}, {"date": "2023-04-20", "cdi": 0.050788, "selic": 0.0511}, {"date": "2023-04-24", "cdi": 0.050788, "selic": 0.0511}, {"date": "2023-04-25", "cdi": 0.050788, "selic": 0.0511}, {"date": "2023-04-26", "cdi": 0.050788, "selic": 0.0511}, {"date": "2023-04-27", "cdi": 0.050788, "selic": 0.0511}, {"date": "2023-04-28", "cdi": 0.050788, "selic": 0.0511}, {"date": "2023-05-02", "cdi": 0.050788, "selic": 0.0511}, {"date": "2023-05-03", "cdi": 0.050788, "selic": 0.0511}, {"date": "2023-05-04", "cdi": 0.050788, "selic": 0.0511}, {"date": "2023-05-05", "cdi": 0.050788, "selic": 0.0511}, {"date": "2023-05-08", "cdi": 0.050788, "selic": 0.0511}, {"date": "2023-05-09", "cdi": 0.050788, "selic": 0.0511}, {"date": "2023-05-10", "cdi": 0.050788, "selic": 0.0511}, {"date": "2023-05-11", "cdi": 0.050788, "selic": 0.0511}, {"date": "2023-05-12", "cdi": 0.050788, "selic": 0.0511}, {"date": "2023-05-15", "cdi": 0.050788, "selic": 0.0511}, {"date": "2023-05-16", "cdi": 0.050788, "selic": 0.0511}, {"date": "2023-05-17", "cdi": 0.050788, "selic": 0.0511}, {"date": "2023-05-18", "cdi": 0.050788, "selic": 0.0511}, {"date": "2023-05-19", "cdi": 0.050788, "selic": 0.0511}, {"date": "2023-05-22", "cdi": 0.050788, "selic": 0.0511}, {"date": "2023-05-23", "cdi": 0.050788, "selic": 0.0511}, {"date": "2023-05-24", "cdi": 0.050788, "selic": 0.0511}, {"date": "2023-05-25", "cdi": 0.050788, "selic": 0.0511}, {"date": "2023-05-26", "cdi": 0.050788, "selic": 0.0511}, {"date": "2023-05-29", "cdi": 0.050788, "selic": 0.0511}, {"date": "2023-05-30", "cdi": 0.050788, "selic": 0.0511}, {"date": "2023-05-31", "cdi": 0.050788, "selic": 0.0511}, {"date": "2023-06-01", "cdi": 0.050788, "selic": 0.0511}, {"date": "2023-06-02", "cdi": 0.050788, "selic": 0.0511}, {"date": "2023-06-05", "cdi": 0.050788, "selic": 0.0511}, {"date": "2023-06-06", "cdi": 0.050788, "selic": 0.0511}, {"date": "2023-06-07", "cdi": 0.050788, "selic": 0.0511}, {"date": "2023-06-09", "cdi": 0.050788, "selic": 0.0511}, {"date": "2023-06-12", "cdi": 0.050788, "selic": 0.0511}, {"date": "2023-06-13", "cdi": 0.050788, "selic": 0.0511}, {"date": "2023-06-14", "cdi": 0.050788, "selic": 0.0511}, {"date": "2023-06-15", "cdi": 0.050788, "selic": 0.0511}, {"date": "2023-06-16", "cdi": 0.050788, "selic": 0.0511}, {"date": "2023-06-19", "cdi": 0.050788, "selic": 0.0511}, {"date": "2023-06-20", "cdi": 0.050788, "selic": 0.0511}, {"date": "2023-06-21", "cdi": 0.050788, "selic": 0.0511}, {"date": "2023-06-22", "cdi": 0.050788, "selic": 0.0511}, {"date": "2023-06-23", "cdi": 0.050788, "selic": 0.0511}, {"date": "2023-06-26", "cdi": 0.050788, "selic": 0.0511}, {"date": "2023-06-27", "cdi": 0.050788, "selic": 0.0511}, {"date": "2023-06-28", "cdi": 0.050788, "selic": 0.0511}, {"date": "2023-06-29", "cdi": 0.050788, "selic": 0.0511}, {"date": "2023-06-30", "cdi": 0.050788, "selic": 0.0511}, {"date": "2023-07-03", "cdi": 0.050788, "selic": 0.0511}, {"date": "2023-07-04", "cdi": 0.050788, "selic": 0.0511}, {"date": "2023-07-05", "cdi": 0.050788, "selic": 0.0511}, {"date": "2023-07-06", "cdi": 0.050788, "selic": 0.0511}, {"date": "2023-07-07", "cdi": 0.050788, "selic": 0.0511}, {"date": "2023-07-10", "cdi": 0.050788, "selic": 0.0511}, {"date": "2023-07-11", "cdi": 0.050788, "selic": 0.0511}, {"date": "2023-07-12", "cdi": 0.050788, "selic": 0.0511}, {"date": "2023-07-13", "cdi": 0.050788, "selic": 0.0511}, {"date": "2023-07-14", "cdi": 0.050788, "selic": 0.0511}, {"date": "2023-07-17", "cdi": 0.050788, "selic": 0.0511}, {"date": "2023-07-18", "cdi": 0.050788, "selic": 0.0511}, {"date": "2023-07-19", "cdi": 0.050788, "selic": 0.0511}, {"date": "2023-07-20", "cdi": 0.050788, "selic": 0.0511}, {"date": "2023-07-21", "cdi": 0.050788, "selic": 0.0511}, {"date": "2023-07-24", "cdi": 0.050788, "selic": 0.0511}, {"date": "2023-07-25", "cdi": 0.050788, "selic": 0.0511}, {"date": "2023-07-26", "cdi": 0.050788, "selic": 0.0511}, {"date": "2023-07-27", "cdi": 0.050788, "selic": 0.0511}, {"date": "2023-07-28", "cdi": 0.050788, "selic": 0.0511}, {"date": "2023-07-31", "cdi": 0.050788, "selic": 0.0511}, {"date": "2023-08-01", "cdi": 0.050788, "selic": 0.0511}, {"date": "2023-08-02", "cdi": 0.050788, "selic": 0.0511}, {"date": "2023-08-03", "cdi": 0.049037, "selic": 0.0511}, {"date": "2023-08-04", "cdi": 0.049037, "selic": 0.0511}, {"date": "2023-08-07", "cdi": 0.049037, "selic": 0.0511}, {"date": "2023-08-08", "cdi": 0.049037, "selic": 0.0511}, {"date": "2023-08-09", "cdi": 0.049037, "selic": 0.0511}, {"date": "2023-08-10", "cdi": 0.049037, "selic": 0.0511}, {"date": "2023-08-11", "cdi": 0.049037, "selic": 0.0511}, {"date": "2023-08-14", "cdi": 0.049037, "selic": 0.0511}, {"date": "2023-08-15", "cdi": 0.049037, "selic": 0.0511}, {"date": "2023-08-16", "cdi": 0.049037, "selic": 0.0511}, {"date": "2023-08-17", "cdi": 0.049037, "selic": 0.0511}, {"date": "2023-08-18", "cdi": 0.049037, "selic": 0.0511}, {"date": "2023-08-21", "cdi": 0.049037, "selic": 0.0511}, {"date": "2023-08-22", "cdi": 0.049037, "selic": 0.0511}, {"date": "2023-08-23", "cdi": 0.049037, "selic": 0.0511}, {"date": "2023-08-24", "cdi": 0.049037, "selic": 0.0511}, {"date": "2023-08-25", "cdi": 0.049037, "selic": 0.0511}, {"date": "2023-08-28", "cdi": 0.049037, "selic": 0.0511}, {"date": "2023-08-29", "cdi": 0.049037, "selic": 0.0511}, {"date": "2023-08-30", "cdi": 0.049037, "selic": 0.0511}, {"date": "2023-08-31", "cdi": 0.049037, "selic": 0.0511}, {"date": "2023-09-01", "cdi": 0.049037, "selic": 0.0511}, {"date": "2023-09-04", "cdi": 0.049037, "selic": 0.0511}, {"date": "2023-09-05", "cdi": 0.049037, "selic": 0.0511}, {"date": "2023-09-06", "cdi": 0.049037, "selic": 0.0511}, {"date": "2023-09-08", "cdi": 0.049037, "selic": 0.0511}, {"date": "2023-09-11", "cdi": 0.049037, "selic": 0.0511}, {"date": "2023-09-12", "cdi": 0.049037, "selic": 0.0511}, {"date": "2023-09-13", "cdi": 0.049037, "selic": 0.0511}, {"date": "2023-09-14", "cdi": 0.049037, "selic": 0.0511}, {"date": "2023-09-15", "cdi": 0.049037, "selic": 0.0511}, {"date": "2023-09-18", "cdi": 0.049037, "selic": 0.0511}, {"date": "2023-09-19", "cdi": 0.049037, "selic": 0.0511}, {"date": "2023-09-20", "cdi": 0.049037, "selic": 0.0511}, {"date": "2023-09-21", "cdi": 0.047279, "selic": 0.0511}, {"date": "2023-09-22", "cdi": 0.047279, "selic": 0.0511}, {"date": "2023-09-25", "cdi": 0.047279, "selic": 0.0511}, {"date": "2023-09-26", "cdi": 0.047279, "selic": 0.0511}, {"date": "2023-09-27", "cdi": 0.047279, "selic": 0.0511}, {"date": "2023-09-28", "cdi": 0.047279, "selic": 0.0511}, {"date": "2023-09-29", "cdi": 0.047279, "selic": 0.0511}, {"date": "2023-10-02", "cdi": 0.047279, "selic": 0.0511}, {"date": "2023-10-03", "cdi": 0.047279, "selic": 0.0511}, {"date": "2023-10-04", "cdi": 0.047279, "selic": 0.0511}, {"date": "2023-10-05", "cdi": 0.047279, "selic": 0.0511}, {"date": "2023-10-06", "cdi": 0.047279, "selic": 0.0511}, {"date": "2023-10-09", "cdi": 0.047279, "selic": 0.0511}, {"date": "2023-10-10", "cdi": 0.047279, "selic": 0.0511}, {"date": "2023-10-11", "cdi": 0.047279, "selic": 0.0511}, {"date": "2023-10-13", "cdi": 0.047279, "selic": 0.0511}, {"date": "2023-10-16", "cdi": 0.047279, "selic": 0.0511}, {"date": "2023-10-17", "cdi": 0.047279, "selic": 0.0511}, {"date": "2023-10-18", "cdi": 0.047279, "selic": 0.0511}, {"date": "2023-10-19", "cdi": 0.047279, "selic": 0.0511}, {"date": "2023-10-20", "cdi": 0.047279, "selic": 0.0511}, {"date": "2023-10-23", "cdi": 0.047279, "selic": 0.0511}, {"date": "2023-10-24", "cdi": 0.047279, "selic": 0.0511}, {"date": "2023-10-25", "cdi": 0.047279, "selic": 0.0511}, {"date": "2023-10-26", "cdi": 0.047279, "selic": 0.0511}, {"date": "2023-10-27", "cdi": 0.047279, "selic": 0.0511}, {"date": "2023-10-30", "cdi": 0.047279, "selic": 0.0511}, {"date": "2023-10-31", "cdi": 0.047279, "selic": 0.0511}, {"date": "2023-11-01", "cdi": 0.047279, "selic": 0.0511}, {"date": "2023-11-03", "cdi": 0.045513, "selic": 0.0511}, {"date": "2023-11-06", "cdi": 0.045513, "selic": 0.0511}, {"date": "2023-11-07", "cdi": 0.045513, "selic": 0.0511}, {"date": "2023-11-08", "cdi": 0.045513, "selic": 0.0511}, {"date": "2023-11-09", "cdi": 0.045513, "selic": 0.0511}, {"date": "2023-11-10", "cdi": 0.045513, "selic": 0.0511}, {"date": "2023-11-13", "cdi": 0.045513, "selic": 0.0511}, {"date": "2023-11-14", "cdi": 0.045513, "selic": 0.0511}, {"date": "2023-11-16", "cdi": 0.045513, "selic": 0.0511}, {"date": "2023-11-17", "cdi": 0.045513, "selic": 0.0511}, {"date": "2023-11-20", "cdi": 0.045513, "selic": 0.0511}, {"date": "2023-11-21", "cdi": 0.045513, "selic": 0.0511}, {"date": "2023-11-22", "cdi": 0.045513, "selic": 0.0511}, {"date": "2023-11-23", "cdi": 0.045513, "selic": 0.0511}, {"date": "2023-11-24", "cdi": 0.045513, "selic": 0.0511}, {"date": "2023-11-27", "cdi": 0.045513, "selic": 0.0511}, {"date": "2023-11-28", "cdi": 0.045513, "selic": 0.0511}, {"date": "2023-11-29", "cdi": 0.045513, "selic": 0.0511}, {"date": "2023-11-30", "cdi": 0.045513, "selic": 0.0511}, {"date": "2023-12-01", "cdi": 0.045513, "selic": 0.0511}, {"date": "2023-12-04", "cdi": 0.045513, "selic": 0.0511}, {"date": "2023-12-05", "cdi": 0.045513, "selic": 0.0511}, {"date": "2023-12-06", "cdi": 0.045513, "selic": 0.0511}, {"date": "2023-12-07", "cdi": 0.045513, "selic": 0.0511}, {"date": "2023-12-08", "cdi": 0.045513, "selic": 0.0511}, {"date": "2023-12-11", "cdi": 0.045513, "selic": 0.0511}, {"date": "2023-12-12", "cdi": 0.045513, "selic": 0.0511}, {"date": "2023-12-13", "cdi": 0.045513, "selic": 0.0511}, {"date": "2023-12-14", "cdi": 0.043739, "selic": 0.0511}, {"date": "2023-12-15", "cdi": 0.043739, "selic": 0.0511}, {"date": "2023-12-18", "cdi": 0.043739, "selic": 0.0511}, {"date": "2023-12-19", "cdi": 0.043739, "selic": 0.0511}, {"date": "2023-12-20", "cdi": 0.043739, "selic": 0.0511}, {"date": "2023-12-21", "cdi": 0.043739, "selic": 0.0511}, {"date": "2023-12-22", "cdi": 0.043739, "selic": 0.0511}, {"date": "2023-12-26", "cdi": 0.043739, "selic": 0.0511}, {"date": "2023-12-27", "cdi": 0.043739, "selic": 0.0511}, {"date": "2023-12-28", "cdi": 0.043739, "selic": 0.0511}, {"date": "2023-12-29", "cdi": 0.043739, "selic": 0.0511}, {"date": "2024-01-02", "cdi": 0.043739, "selic": 0.0511}, {"date": "2024-01-03", "cdi": 0.043739, "selic": 0.0511}, {"date": "2024-01-04", "cdi": 0.043739, "selic": 0.0511}, {"date": "2024-01-05", "cdi": 0.043739, "selic": 0.0511}, {"date": "2024-01-08", "cdi": 0.043739, "selic": 0.0511}, {"date": "2024-01-09", "cdi": 0.043739, "selic": 0.0511}, {"date": "2024-01-10", "cdi": 0.043739, "selic": 0.0511}, {"date": "2024-01-11", "cdi": 0.043739, "selic": 0.0511}, {"date": "2024-01-12", "cdi": 0.043739, "selic": 0.0511}, {"date": "2024-01-15", "cdi": 0.043739, "selic": 0.0511}, {"date": "2024-01-16", "cdi": 0.043739, "selic": 0.0511}, {"date": "2024-01-17", "cdi": 0.043739, "selic": 0.0511}, {"date": "2024-01-18", "cdi": 0.043739, "selic": 0.0511}, {"date": "2024-01-19", "cdi": 0.043739, "selic": 0.0511}, {"date": "2024-01-22", "cdi": 0.043739, "selic": 0.0511}, {"date": "2024-01-23", "cdi": 0.043739, "selic": 0.0511}, {"date": "2024-01-24", "cdi": 0.043739, "selic": 0.0511}, {"date": "2024-01-25", "cdi": 0.043739, "selic": 0.0511}, {"date": "2024-01-26", "cdi": 0.043739, "selic": 0.0511}, {"date": "2024-01-29", "cdi": 0.043739, "selic": 0.0511}, {"date": "2024-01-30", "cdi": 0.043739, "selic": 0.0511}, {"date": "2024-01-31", "cdi": 0.043739, "selic": 0.0511}, {"date": "2024-02-01", "cdi": 0.041957, "selic": 0.0511}, {"date": "2024-02-02", "cdi": 0.041957, "selic": 0.0511}, {"date": "2024-02-05", "cdi": 0.041957, "selic": 0.0511}, {"date": "2024-02-06", "cdi": 0.041957, "selic": 0.0511}, {"date": "2024-02-07", "cdi": 0.041957, "selic": 0.0511}, {"date": "2024-02-08", "cdi": 0.041957, "selic": 0.0511}, {"date": "2024-02-09", "cdi": 0.041957, "selic": 0.0511}, {"date": "2024-02-14", "cdi": 0.041957, "selic": 0.0511}, {"date": "2024-02-15", "cdi": 0.041957, "selic": 0.0511}, {"date": "2024-02-16", "cdi": 0.041957, "selic": 0.0511}, {"date": "2024-02-19", "cdi": 0.041957, "selic": 0.0511}, {"date": "2024-02-20", "cdi": 0.041957, "selic": 0.0511}, {"date": "2024-02-21", "cdi": 0.041957, "selic": 0.0511}, {"date": "2024-02-22", "cdi": 0.041957, "selic": 0.0511}, {"date": "2024-02-23", "cdi": 0.041957, "selic": 0.0511}, {"date": "2024-02-26", "cdi": 0.041957, "selic": 0.0511}, {"date": "2024-02-27", "cdi": 0.041957, "selic": 0.0511}, {"date": "2024-02-28", "cdi": 0.041957, "selic": 0.0511}, {"date": "2024-02-29", "cdi": 0.041957, "selic": 0.0511}, {"date": "2024-03-01", "cdi": 0.041957, "selic": 0.0511}, {"date": "2024-03-04", "cdi": 0.041957, "selic": 0.0511}, {"date": "2024-03-05", "cdi": 0.041957, "selic": 0.0511}, {"date": "2024-03-06", "cdi": 0.041957, "selic": 0.0511}, {"date": "2024-03-07", "cdi": 0.041957, "selic": 0.0511}, {"date": "2024-03-08", "cdi": 0.041957, "selic": 0.0511}, {"date": "2024-03-11", "cdi": 0.041957, "selic": 0.0511}, {"date": "2024-03-12", "cdi": 0.041957, "selic": 0.0511}, {"date": "2024-03-13", "cdi": 0.041957, "selic": 0.0511}, {"date": "2024-03-14", "cdi": 0.041957, "selic": 0.0511}, {"date": "2024-03-15", "cdi": 0.041957, "selic": 0.0511}, {"date": "2024-03-18", "cdi": 0.041957, "selic": 0.0511}, {"date": "2024-03-19", "cdi": 0.041957, "selic": 0.0511}, {"date": "2024-03-20", "cdi": 0.041957, "selic": 0.0511}, {"date": "2024-03-21", "cdi": 0.040168, "selic": 0.0511}, {"date": "2024-03-22", "cdi": 0.040168, "selic": 0.0511}, {"date": "2024-03-25", "cdi": 0.040168, "selic": 0.0511}, {"date": "2024-03-26", "cdi": 0.040168, "selic": 0.0511}, {"date": "2024-03-27", "cdi": 0.040168, "selic": 0.0511}, {"date": "2024-03-28", "cdi": 0.040168, "selic": 0.0511}, {"date": "2024-04-01", "cdi": 0.040168, "selic": 0.0511}, {"date": "2024-04-02", "cdi": 0.040168, "selic": 0.0511}, {"date": "2024-04-03", "cdi": 0.040168, "selic": 0.0511}, {"date": "2024-04-04", "cdi": 0.040168, "selic": 0.0511}, {"date": "2024-04-05", "cdi": 0.040168, "selic": 0.0511}, {"date": "2024-04-08", "cdi": 0.040168, "selic": 0.0511}, {"date": "2024-04-09", "cdi": 0.040168, "selic": 0.0511}, {"date": "2024-04-10", "cdi": 0.040168, "selic": 0.0511}, {"date": "2024-04-11", "cdi": 0.040168, "selic": 0.0511}, {"date": "2024-04-12", "cdi": 0.040168, "selic": 0.0511}, {"date": "2024-04-15", "cdi": 0.040168, "selic": 0.0511}, {"date": "2024-04-16", "cdi": 0.040168, "selic": 0.0511}, {"date": "2024-04-17", "cdi": 0.040168, "selic": 0.0511}, {"date": "2024-04-18", "cdi": 0.040168, "selic": 0.0511}, {"date": "2024-04-19", "cdi": 0.040168, "selic": 0.0511}, {"date": "2024-04-22", "cdi": 0.040168, "selic": 0.0511}, {"date": "2024-04-23", "cdi": 0.040168, "selic": 0.0511}, {"date": "2024-04-24", "cdi": 0.040168, "selic": 0.0511}, {"date": "2024-04-25", "cdi": 0.040168, "selic": 0.0511}, {"date": "2024-04-26", "cdi": 0.040168, "selic": 0.0511}, {"date": "2024-04-29", "cdi": 0.040168, "selic": 0.0511}, {"date": "2024-04-30", "cdi": 0.040168, "selic": 0.0511}, {"date": "2024-05-02", "cdi": 0.040168, "selic": 0.0511}, {"date": "2024-05-03", "cdi": 0.040168, "selic": 0.0511}, {"date": "2024-05-06", "cdi": 0.040168, "selic": 0.0511}, {"date": "2024-05-07", "cdi": 0.040168, "selic": 0.0511}, {"date": "2024-05-08", "cdi": 0.040168, "selic": 0.0511}, {"date": "2024-05-09", "cdi": 0.03927, "selic": 0.0511}, {"date": "2024-05-10", "cdi": 0.03927, "selic": 0.0511}, {"date": "2024-05-13", "cdi": 0.03927, "selic": 0.0511}, {"date": "2024-05-14", "cdi": 0.03927, "selic": 0.0511}, {"date": "2024-05-15", "cdi": 0.03927, "selic": 0.0511}, {"date": "2024-05-16", "cdi": 0.03927, "selic": 0.0511}, {"date": "2024-05-17", "cdi": 0.03927, "selic": 0.0511}, {"date": "2024-05-20", "cdi": 0.03927, "selic": 0.0511}, {"date": "2024-05-21", "cdi": 0.03927, "selic": 0.0511}, {"date": "2024-05-22", "cdi": 0.03927, "selic": 0.0511}, {"date": "2024-05-23", "cdi": 0.03927, "selic": 0.0511}, {"date": "2024-05-24", "cdi": 0.03927, "selic": 0.0511}, {"date": "2024-05-27", "cdi": 0.03927, "selic": 0.0511}, {"date": "2024-05-28", "cdi": 0.03927, "selic": 0.0511}, {"date": "2024-05-29", "cdi": 0.03927, "selic": 0.0511}, {"date": "2024-05-31", "cdi": 0.03927, "selic": 0.0511}, {"date": "2024-06-03", "cdi": 0.03927, "selic": 0.0511}, {"date": "2024-06-04", "cdi": 0.03927, "selic": 0.0511}, {"date": "2024-06-05", "cdi": 0.03927, "selic": 0.0511}, {"date": "2024-06-06", "cdi": 0.03927, "selic": 0.0511}, {"date": "2024-06-07", "cdi": 0.03927, "selic": 0.0511}, {"date": "2024-06-10", "cdi": 0.03927, "selic": 0.0511}, {"date": "2024-06-11", "cdi": 0.03927, "selic": 0.0511}, {"date": "2024-06-12", "cdi": 0.03927, "selic": 0.0511}, {"date": "2024-06-13", "cdi": 0.03927, "selic": 0.0511}, {"date": "2024-06-14", "cdi": 0.03927, "selic": 0.0511}, {"date": "2024-06-17", "cdi": 0.03927, "selic": 0.0511}, {"date": "2024-06-18", "cdi": 0.03927, "selic": 0.0511}, {"date": "2024-06-19", "cdi": 0.03927, "selic": 0.0511}, {"date": "2024-06-20", "cdi": 0.03927, "selic": 0.0511}, {"date": "2024-06-21", "cdi": 0.03927, "selic": 0.0511}, {"date": "2024-06-24", "cdi": 0.03927, "selic": 0.0511}, {"date": "2024-06-25", "cdi": 0.03927, "selic": 0.0511}, {"date": "2024-06-26", "cdi": 0.03927, "selic": 0.0511}, {"date": "2024-06-27", "cdi": 0.03927, "selic": 0.0511}, {"date": "2024-06-28", "cdi": 0.03927, "selic": 0.0511}, {"date": "2024-07-01", "cdi": 0.03927, "selic": 0.0511}, {"date": "2024-07-02", "cdi": 0.03927, "selic": 0.0511}, {"date": "2024-07-03", "cdi": 0.03927, "selic": 0.0511}, {"date": "2024-07-04", "cdi": 0.03927, "selic": 0.0511}, {"date": "2024-07-05", "cdi": 0.03927, "selic": 0.0511}, {"date": "2024-07-08", "cdi": 0.03927, "selic": 0.0511}, {"date": "2024-07-09", "cdi": 0.03927, "selic": 0.0511}, {"date": "2024-07-10", "cdi": 0.03927, "selic": 0.0511}, {"date": "2024-07-11", "cdi": 0.03927, "selic": 0.0511}, {"date": "2024-07-12", "cdi": 0.03927, "selic": 0.0511}, {"date": "2024-07-15", "cdi": 0.03927, "selic": 0.0511}, {"date": "2024-07-16", "cdi": 0.03927, "selic": 0.0511}, {"date": "2024-07-17", "cdi": 0.03927, "selic": 0.0511}, {"date": "2024-07-18", "cdi": 0.03927, "selic": 0.0511}, {"date": "2024-07-19", "cdi": 0.03927, "selic": 0.0511}, {"date": "2024-07-22", "cdi": 0.03927, "selic": 0.0511}, {"date": "2024-07-23", "cdi": 0.03927, "selic": 0.0511}, {"date": "2024-07-24", "cdi": 0.03927, "selic": 0.0511}, {"date": "2024-07-25", "cdi": 0.03927, "selic": 0.0511}, {"date": "2024-07-26", "cdi": 0.03927, "selic": 0.0511}, {"date": "2024-07-29", "cdi": 0.03927, "selic": 0.0511}, {"date": "2024-07-30", "cdi": 0.03927, "selic": 0.0511}, {"date": "2024-07-31", "cdi": 0.03927, "selic": 0.0511}, {"date": "2024-08-01", "cdi": 0.03927, "selic": 0.0511}, {"date": "2024-08-02", "cdi": 0.03927, "selic": 0.0511}, {"date": "2024-08-05", "cdi": 0.03927, "selic": 0.0511}, {"date": "2024-08-06", "cdi": 0.03927, "selic": 0.0511}, {"date": "2024-08-07", "cdi": 0.03927, "selic": 0.0511}, {"date": "2024-08-08", "cdi": 0.03927, "selic": 0.0511}, {"date": "2024-08-09", "cdi": 0.03927, "selic": 0.0511}, {"date": "2024-08-12", "cdi": 0.03927, "selic": 0.0511}, {"date": "2024-08-13", "cdi": 0.03927, "selic": 0.0511}, {"date": "2024-08-14", "cdi": 0.03927, "selic": 0.0511}, {"date": "2024-08-15", "cdi": 0.03927, "selic": 0.0511}, {"date": "2024-08-16", "cdi": 0.03927, "selic": 0.0511}, {"date": "2024-08-19", "cdi": 0.03927, "selic": 0.0511}, {"date": "2024-08-20", "cdi": 0.03927, "selic": 0.0511}, {"date": "2024-08-21", "cdi": 0.03927, "selic": 0.0511}, {"date": "2024-08-22", "cdi": 0.03927, "selic": 0.0511}, {"date": "2024-08-23", "cdi": 0.03927, "selic": 0.0511}, {"date": "2024-08-26", "cdi": 0.03927, "selic": 0.0511}, {"date": "2024-08-27", "cdi": 0.03927, "selic": 0.0511}, {"date": "2024-08-28", "cdi": 0.03927, "selic": 0.0511}, {"date": "2024-08-29", "cdi": 0.03927, "selic": 0.0511}, {"date": "2024-08-30", "cdi": 0.03927, "selic": 0.0511}, {"date": "2024-09-02", "cdi": 0.03927, "selic": 0.0511}, {"date": "2024-09-03", "cdi": 0.03927, "selic": 0.0511}, {"date": "2024-09-04", "cdi": 0.03927, "selic": 0.0511}, {"date": "2024-09-05", "cdi": 0.03927, "selic": 0.0511}, {"date": "2024-09-06", "cdi": 0.03927, "selic": 0.0511}, {"date": "2024-09-09", "cdi": 0.03927, "selic": 0.0511}, {"date": "2024-09-10", "cdi": 0.03927, "selic": 0.0511}, {"date": "2024-09-11", "cdi": 0.03927, "selic": 0.0511}, {"date": "2024-09-12", "cdi": 0.03927, "selic": 0.0511}, {"date": "2024-09-13", "cdi": 0.03927, "selic": 0.0511}, {"date": "2024-09-16", "cdi": 0.03927, "selic": 0.0511}, {"date": "2024-09-17", "cdi": 0.03927, "selic": 0.0511}, {"date": "2024-09-18", "cdi": 0.03927, "selic": 0.0511}, {"date": "2024-09-19", "cdi": 0.040168, "selic": 0.0511}, {"date": "2024-09-20", "cdi": 0.040168, "selic": 0.0511}, {"date": "2024-09-23", "cdi": 0.040168, "selic": 0.0511}, {"date": "2024-09-24", "cdi": 0.040168, "selic": 0.0511}, {"date": "2024-09-25", "cdi": 0.040168, "selic": 0.0511}, {"date": "2024-09-26", "cdi": 0.040168, "selic": 0.0511}, {"date": "2024-09-27", "cdi": 0.040168, "selic": 0.0511}, {"date": "2024-09-30", "cdi": 0.040168, "selic": 0.0511}, {"date": "2024-10-01", "cdi": 0.040168, "selic": 0.0511}, {"date": "2024-10-02", "cdi": 0.040168, "selic": 0.0511}, {"date": "2024-10-03", "cdi": 0.040168, "selic": 0.0511}, {"date": "2024-10-04", "cdi": 0.040168, "selic": 0.0511}, {"date": "2024-10-07", "cdi": 0.040168, "selic": 0.0511}, {"date": "2024-10-08", "cdi": 0.040168, "selic": 0.0511}, {"date": "2024-10-09", "cdi": 0.040168, "selic": 0.0511}, {"date": "2024-10-10", "cdi": 0.040168, "selic": 0.0511}, {"date": "2024-10-11", "cdi": 0.040168, "selic": 0.0511}, {"date": "2024-10-14", "cdi": 0.040168, "selic": 0.0511}, {"date": "2024-10-15", "cdi": 0.040168, "selic": 0.0511}, {"date": "2024-10-16", "cdi": 0.040168, "selic": 0.0511}, {"date": "2024-10-17", "cdi": 0.040168, "selic": 0.0511}, {"date": "2024-10-18", "cdi": 0.040168, "selic": 0.0511}, {"date": "2024-10-21", "cdi": 0.040168, "selic": 0.0511}, {"date": "2024-10-22", "cdi": 0.040168, "selic": 0.0511}, {"date": "2024-10-23", "cdi": 0.040168, "selic": 0.0511}, {"date": "2024-10-24", "cdi": 0.040168, "selic": 0.0511}, {"date": "2024-10-25", "cdi": 0.040168, "selic": 0.0511}, {"date": "2024-10-28", "cdi": 0.040168, "selic": 0.0511}, {"date": "2024-10-29", "cdi": 0.040168, "selic": 0.0511}, {"date": "2024-10-30", "cdi": 0.040168, "selic": 0.0511}, {"date": "2024-10-31", "cdi": 0.040168, "selic": 0.0511}, {"date": "2024-11-01", "cdi": 0.040168, "selic": 0.0511}, {"date": "2024-11-04", "cdi": 0.040168, "selic": 0.0511}, {"date": "2024-11-05", "cdi": 0.040168, "selic": 0.0511}, {"date": "2024-11-06", "cdi": 0.040168, "selic": 0.0511}, {"date": "2024-11-07", "cdi": 0.041957, "selic": 0.0511}, {"date": "2024-11-08", "cdi": 0.041957, "selic": 0.0511}, {"date": "2024-11-11", "cdi": 0.041957, "selic": 0.0511}, {"date": "2024-11-12", "cdi": 0.041957, "selic": 0.0511}, {"date": "2024-11-13", "cdi": 0.041957, "selic": 0.0511}, {"date": "2024-11-14", "cdi": 0.041957, "selic": 0.0511}, {"date": "2024-11-18", "cdi": 0.041957, "selic": 0.0511}, {"date": "2024-11-19", "cdi": 0.041957, "selic": 0.0511}, {"date": "2024-11-21", "cdi": 0.041957, "selic": 0.0511}, {"date": "2024-11-22", "cdi": 0.041957, "selic": 0.0511}, {"date": "2024-11-25", "cdi": 0.041957, "selic": 0.0511}, {"date": "2024-11-26", "cdi": 0.041957, "selic": 0.0511}, {"date": "2024-11-27", "cdi": 0.041957, "selic": 0.0511}, {"date": "2024-11-28", "cdi": 0.041957, "selic": 0.0511}, {"date": "2024-11-29", "cdi": 0.041957, "selic": 0.0511}, {"date": "2024-12-02", "cdi": 0.041957, "selic": 0.0511}, {"date": "2024-12-03", "cdi": 0.041957, "selic": 0.0511}, {"date": "2024-12-04", "cdi": 0.041957, "selic": 0.0511}, {"date": "2024-12-05", "cdi": 0.041957, "selic": 0.0511}, {"date": "2024-12-06", "cdi": 0.041957, "selic": 0.0511}, {"date": "2024-12-09", "cdi": 0.041957, "selic": 0.0511}, {"date": "2024-12-10", "cdi": 0.041957, "selic": 0.0511}, {"date": "2024-12-11", "cdi": 0.041957, "selic": 0.0511}, {"date": "2024-12-12", "cdi": 0.045513, "selic": 0.0511}, {"date": "2024-12-13", "cdi": 0.045513, "selic": 0.0511}, {"date": "2024-12-16", "cdi": 0.045513, "selic": 0.0511}, {"date": "2024-12-17", "cdi": 0.045513, "selic": 0.0511}, {"date": "2024-12-18", "cdi": 0.045513, "selic": 0.0511}, {"date": "2024-12-19", "cdi": 0.045513, "selic": 0.0511}, {"date": "2024-12-20", "cdi": 0.045513, "selic": 0.0511}, {"date": "2024-12-23", "cdi": 0.045513, "selic": 0.0511}, {"date": "2024-12-24", "cdi": 0.045513, "selic": 0.0511}, {"date": "2024-12-26", "cdi": 0.045513, "selic": 0.0511}, {"date": "2024-12-27", "cdi": 0.045513, "selic": 0.0511}, {"date": "2024-12-30", "cdi": 0.045513, "selic": 0.0511}, {"date": "2024-12-31", "cdi": 0.045513, "selic": 0.0511}, {"date": "2025-01-02", "cdi": 0.045513, "selic": 0.0511}, {"date": "2025-01-03", "cdi": 0.045513, "selic": 0.0511}, {"date": "2025-01-06", "cdi": 0.045513, "selic": 0.0511}, {"date": "2025-01-07", "cdi": 0.045513, "selic": 0.0511}, {"date": "2025-01-08", "cdi": 0.045513, "selic": 0.0511}, {"date": "2025-01-09", "cdi": 0.045513, "selic": 0.0511}, {"date": "2025-01-10", "cdi": 0.045513, "selic": 0.0511}, {"date": "2025-01-13", "cdi": 0.045513, "selic": 0.0511}, {"date": "2025-01-14", "cdi": 0.045513, "selic": 0.0511}, {"date": "2025-01-15", "cdi": 0.045513, "selic": 0.0511}, {"date": "2025-01-16", "cdi": 0.045513, "selic": 0.0511}, {"date": "2025-01-17", "cdi": 0.045513, "selic": 0.0511}, {"date": "2025-01-20", "cdi": 0.045513, "selic": 0.0511}, {"date": "2025-01-21", "cdi": 0.045513, "selic": 0.0511}, {"date": "2025-01-22", "cdi": 0.045513, "selic": 0.0511}, {"date": "2025-01-23", "cdi": 0.045513, "selic": 0.0511}, {"date": "2025-01-24", "cdi": 0.045513, "selic": 0.0511}, {"date": "2025-01-27", "cdi": 0.045513, "selic": 0.0511}, {"date": "2025-01-28", "cdi": 0.045513, "selic": 0.0511}, {"date": "2025-01-29", "cdi": 0.045513, "selic": 0.0511}, {"date": "2025-01-30", "cdi": 0.049037, "selic": 0.0511}, {"date": "2025-01-31", "cdi": 0.049037, "selic": 0.0511}, {"date": "2025-02-03", "cdi": 0.049037, "selic": 0.0511}, {"date": "2025-02-04", "cdi": 0.049037, "selic": 0.0511}, {"date": "2025-02-05", "cdi": 0.049037, "selic": 0.0511}, {"date": "2025-02-06", "cdi": 0.049037, "selic": 0.0511}, {"date": "2025-02-07", "cdi": 0.049037, "selic": 0.0511}, {"date": "2025-02-10", "cdi": 0.049037, "selic": 0.0511}, {"date": "2025-02-11", "cdi": 0.049037, "selic": 0.0511}, {"date": "2025-02-12", "cdi": 0.049037, "selic": 0.0511}, {"date": "2025-02-13", "cdi": 0.049037, "selic": 0.0511}, {"date": "2025-02-14", "cdi": 0.049037, "selic": 0.0511}, {"date": "2025-02-17", "cdi": 0.049037, "selic": 0.0511}, {"date": "2025-02-18", "cdi": 0.049037, "selic": 0.0511}, {"date": "2025-02-19", "cdi": 0.049037, "selic": 0.0511}, {"date": "2025-02-20", "cdi": 0.049037, "selic": 0.0511}, {"date": "2025-02-21", "cdi": 0.049037, "selic": 0.0511}, {"date": "2025-02-24", "cdi": 0.049037, "selic": 0.0511}, {"date": "2025-02-25", "cdi": 0.049037, "selic": 0.0511}, {"date": "2025-02-26", "cdi": 0.049037, "selic": 0.0511}, {"date": "2025-02-27", "cdi": 0.049037, "selic": 0.0511}, {"date": "2025-02-28", "cdi": 0.049037, "selic": 0.0511}, {"date": "2025-03-05", "cdi": 0.049037, "selic": 0.0511}, {"date": "2025-03-06", "cdi": 0.049037, "selic": 0.0511}, {"date": "2025-03-07", "cdi": 0.049037, "selic": 0.0511}, {"date": "2025-03-10", "cdi": 0.049037, "selic": 0.0511}, {"date": "2025-03-11", "cdi": 0.049037, "selic": 0.0511}, {"date": "2025-03-12", "cdi": 0.049037, "selic": 0.0511}, {"date": "2025-03-13", "cdi": 0.049037, "selic": 0.0511}, {"date": "2025-03-14", "cdi": 0.049037, "selic": 0.0511}, {"date": "2025-03-17", "cdi": 0.049037, "selic": 0.0511}, {"date": "2025-03-18", "cdi": 0.049037, "selic": 0.0511}, {"date": "2025-03-19", "cdi": 0.049037, "selic": 0.0511}, {"date": "2025-03-20", "cdi": 0.052531, "selic": 0.0511}, {"date": "2025-03-21", "cdi": 0.052531, "selic": 0.0511}, {"date": "2025-03-24", "cdi": 0.052531, "selic": 0.0511}, {"date": "2025-03-25", "cdi": 0.052531, "selic": 0.0511}, {"date": "2025-03-26", "cdi": 0.052531, "selic": 0.0511}, {"date": "2025-03-27", "cdi": 0.052531, "selic": 0.0511}, {"date": "2025-03-28", "cdi": 0.052531, "selic": 0.0511}, {"date": "2025-03-31", "cdi": 0.052531, "selic": 0.0511}, {"date": "2025-04-01", "cdi": 0.052531, "selic": 0.0511}, {"date": "2025-04-02", "cdi": 0.052531, "selic": 0.0511}, {"date": "2025-04-03", "cdi": 0.052531, "selic": 0.0511}, {"date": "2025-04-04", "cdi": 0.052531, "selic": 0.0511}, {"date": "2025-04-07", "cdi": 0.052531, "selic": 0.0511}, {"date": "2025-04-08", "cdi": 0.052531, "selic": 0.0511}, {"date": "2025-04-09", "cdi": 0.052531, "selic": 0.0511}, {"date": "2025-04-10", "cdi": 0.052531, "selic": 0.0511}, {"date": "2025-04-11", "cdi": 0.052531, "selic": 0.0511}, {"date": "2025-04-14", "cdi": 0.052531, "selic": 0.0511}, {"date": "2025-04-15", "cdi": 0.052531, "selic": 0.0511}, {"date": "2025-04-16", "cdi": 0.052531, "selic": 0.0511}, {"date": "2025-04-17", "cdi": 0.052531, "selic": 0.0511}, {"date": "2025-04-22", "cdi": 0.052531, "selic": 0.0511}, {"date": "2025-04-23", "cdi": 0.052531, "selic": 0.0511}, {"date": "2025-04-24", "cdi": 0.052531, "selic": 0.0511}, {"date": "2025-04-25", "cdi": 0.052531, "selic": 0.0511}, {"date": "2025-04-28", "cdi": 0.052531, "selic": 0.0511}, {"date": "2025-04-29", "cdi": 0.052531, "selic": 0.0511}, {"date": "2025-04-30", "cdi": 0.052531, "selic": 0.0511}, {"date": "2025-05-02", "cdi": 0.052531, "selic": 0.0511}, {"date": "2025-05-05", "cdi": 0.052531, "selic": 0.0511}, {"date": "2025-05-06", "cdi": 0.052531, "selic": 0.0511}, {"date": "2025-05-07", "cdi": 0.052531, "selic": 0.0511}, {"date": "2025-05-08", "cdi": 0.054266, "selic": 0.0511}, {"date": "2025-05-09", "cdi": 0.054266, "selic": 0.0511}, {"date": "2025-05-12", "cdi": 0.054266, "selic": 0.0511}, {"date": "2025-05-13", "cdi": 0.054266, "selic": 0.0511}, {"date": "2025-05-14", "cdi": 0.054266, "selic": 0.0511}, {"date": "2025-05-15", "cdi": 0.054266, "selic": 0.0511}, {"date": "2025-05-16", "cdi": 0.054266, "selic": 0.0511}, {"date": "2025-05-19", "cdi": 0.054266, "selic": 0.0511}, {"date": "2025-05-20", "cdi": 0.054266, "selic": 0.0511}, {"date": "2025-05-21", "cdi": 0.054266, "selic": 0.0511}, {"date": "2025-05-22", "cdi": 0.054266, "selic": 0.0511}, {"date": "2025-05-23", "cdi": 0.054266, "selic": 0.0511}, {"date": "2025-05-26", "cdi": 0.054266, "selic": 0.0511}, {"date": "2025-05-27", "cdi": 0.054266, "selic": 0.0511}, {"date": "2025-05-28", "cdi": 0.054266, "selic": 0.0511}, {"date": "2025-05-29", "cdi": 0.054266, "selic": 0.0511}, {"date": "2025-05-30", "cdi": 0.054266, "selic": 0.0511}, {"date": "2025-06-02", "cdi": 0.054266, "selic": 0.0511}, {"date": "2025-06-03", "cdi": 0.054266, "selic": 0.0511}, {"date": "2025-06-04", "cdi": 0.054266, "selic": 0.0511}, {"date": "2025-06-05", "cdi": 0.054266, "selic": 0.0511}, {"date": "2025-06-06", "cdi": 0.054266, "selic": 0.0511}, {"date": "2025-06-09", "cdi": 0.054266, "selic": 0.0511}, {"date": "2025-06-10", "cdi": 0.054266, "selic": 0.0511}, {"date": "2025-06-11", "cdi": 0.054266, "selic": 0.0511}, {"date": "2025-06-12", "cdi": 0.054266, "selic": 0.0511}, {"date": "2025-06-13", "cdi": 0.054266, "selic": 0.0511}, {"date": "2025-06-16", "cdi": 0.054266, "selic": 0.0511}, {"date": "2025-06-17", "cdi": 0.054266, "selic": 0.0511}, {"date": "2025-06-18", "cdi": 0.054266, "selic": 0.0511}, {"date": "2025-06-20", "cdi": 0.055131, "selic": 0.0511}, {"date": "2025-06-23", "cdi": 0.055131, "selic": 0.0511}, {"date": "2025-06-24", "cdi": 0.055131, "selic": 0.0511}, {"date": "2025-06-25", "cdi": 0.055131, "selic": 0.0511}, {"date": "2025-06-26", "cdi": 0.055131, "selic": 0.0511}, {"date": "2025-06-27", "cdi": 0.055131, "selic": 0.0511}, {"date": "2025-06-30", "cdi": 0.055131, "selic": 0.0511}, {"date": "2025-07-01", "cdi": 0.055131, "selic": 0.0511}, {"date": "2025-07-02", "cdi": 0.055131, "selic": 0.0511}, {"date": "2025-07-03", "cdi": 0.055131, "selic": 0.0511}, {"date": "2025-07-04", "cdi": 0.055131, "selic": 0.0511}, {"date": "2025-07-07", "cdi": 0.055131, "selic": 0.0511}, {"date": "2025-07-08", "cdi": 0.055131, "selic": 0.0511}, {"date": "2025-07-09", "cdi": 0.055131, "selic": 0.0511}, {"date": "2025-07-10", "cdi": 0.055131, "selic": 0.0511}, {"date": "2025-07-11", "cdi": 0.055131, "selic": 0.0511}, {"date": "2025-07-14", "cdi": 0.055131, "selic": 0.0511}, {"date": "2025-07-15", "cdi": 0.055131, "selic": 0.0511}, {"date": "2025-07-16", "cdi": 0.055131, "selic": 0.0511}, {"date": "2025-07-17", "cdi": 0.055131, "selic": 0.0511}, {"date": "2025-07-18", "cdi": 0.055131, "selic": 0.0511}, {"date": "2025-07-21", "cdi": 0.055131, "selic": 0.0511}, {"date": "2025-07-22", "cdi": 0.055131, "selic": 0.0511}, {"date": "2025-07-23", "cdi": 0.055131, "selic": 0.0511}, {"date": "2025-07-24", "cdi": 0.055131, "selic": 0.0511}, {"date": "2025-07-25", "cdi": 0.055131, "selic": 0.0511}, {"date": "2025-07-28", "cdi": 0.055131, "selic": 0.0511}, {"date": "2025-07-29", "cdi": 0.055131, "selic": 0.0511}, {"date": "2025-07-30", "cdi": 0.055131, "selic": 0.0511}, {"date": "2025-07-31", "cdi": 0.055131, "selic": 0.0511}, {"date": "2025-08-01", "cdi": 0.055131, "selic": 0.0511}, {"date": "2025-08-04", "cdi": 0.055131, "selic": 0.0511}, {"date": "2025-08-05", "cdi": 0.055131, "selic": 0.0511}, {"date": "2025-08-06", "cdi": 0.055131, "selic": 0.0511}, {"date": "2025-08-07", "cdi": 0.055131, "selic": 0.0511}, {"date": "2025-08-08", "cdi": 0.055131, "selic": 0.0511}, {"date": "2025-08-11", "cdi": 0.055131, "selic": 0.0511}, {"date": "2025-08-12", "cdi": 0.055131, "selic": 0.0511}, {"date": "2025-08-13", "cdi": 0.055131, "selic": 0.0511}, {"date": "2025-08-14", "cdi": 0.055131, "selic": 0.0511}, {"date": "2025-08-15", "cdi": 0.055131, "selic": 0.0511}, {"date": "2025-08-18", "cdi": 0.055131, "selic": 0.0511}, {"date": "2025-08-19", "cdi": 0.055131, "selic": 0.0511}, {"date": "2025-08-20", "cdi": 0.055131, "selic": 0.0511}, {"date": "2025-08-21", "cdi": 0.055131, "selic": 0.0511}, {"date": "2025-08-22", "cdi": 0.055131, "selic": 0.0511}, {"date": "2025-08-25", "cdi": 0.055131, "selic": 0.0511}, {"date": "2025-08-26", "cdi": 0.055131, "selic": 0.0511}, {"date": "2025-08-27", "cdi": 0.055131, "selic": 0.0511}, {"date": "2025-08-28", "cdi": 0.055131, "selic": 0.0511}, {"date": "2025-08-29", "cdi": 0.055131, "selic": 0.0511}, {"date": "2025-09-01", "cdi": 0.055131, "selic": 0.0511}, {"date": "2025-09-02", "cdi": 0.055131, "selic": 0.0511}, {"date": "2025-09-03", "cdi": 0.055131, "selic": 0.0511}, {"date": "2025-09-04", "cdi": 0.055131, "selic": 0.0511}, {"date": "2025-09-05", "cdi": 0.055131, "selic": 0.0511}, {"date": "2025-09-08", "cdi": 0.055131, "selic": 0.0511}, {"date": "2025-09-09", "cdi": 0.055131, "selic": 0.0511}, {"date": "2025-09-10", "cdi": 0.055131, "selic": 0.0511}, {"date": "2025-09-11", "cdi": 0.055131, "selic": 0.0511}, {"date": "2025-09-12", "cdi": 0.055131, "selic": 0.0511}, {"date": "2025-09-15", "cdi": 0.055131, "selic": 0.0511}, {"date": "2025-09-16", "cdi": 0.055131, "selic": 0.0511}, {"date": "2025-09-17", "cdi": 0.055131, "selic": 0.0511}, {"date": "2025-09-18", "cdi": 0.055131, "selic": 0.0511}, {"date": "2025-09-19", "cdi": 0.055131, "selic": 0.0511}, {"date": "2025-09-22", "cdi": 0.055131, "selic": 0.0511}, {"date": "2025-09-23", "cdi": 0.055131, "selic": 0.0511}, {"date": "2025-09-24", "cdi": 0.055131, "selic": 0.0511}, {"date": "2025-09-25", "cdi": 0.055131, "selic": 0.0511}, {"date": "2025-09-26", "cdi": 0.055131, "selic": 0.0511}, {"date": "2025-09-29", "cdi": 0.055131, "selic": 0.0511}, {"date": "2025-09-30", "cdi": 0.055131, "selic": 0.0511}, {"date": "2025-10-01", "cdi": 0.055131, "selic": 0.0511}, {"date": "2025-10-02", "cdi": 0.055131, "selic": 0.0511}, {"date": "2025-10-03", "cdi": 0.055131, "selic": 0.0511}, {"date": "2025-10-06", "cdi": 0.055131, "selic": 0.0511}, {"date": "2025-10-07", "cdi": 0.055131, "selic": 0.0511}, {"date": "2025-10-08", "cdi": 0.055131, "selic": 0.0511}, {"date": "2025-10-09", "cdi": 0.055131, "selic": 0.0511}, {"date": "2025-10-10", "cdi": 0.055131, "selic": 0.0511}, {"date": "2025-10-13", "cdi": 0.055131, "selic": 0.0511}, {"date": "2025-10-14", "cdi": 0.055131, "selic": 0.0511}, {"date": "2025-10-15", "cdi": 0.055131, "selic": 0.0511}, {"date": "2025-10-16", "cdi": 0.055131, "selic": 0.0511}, {"date": "2025-10-17", "cdi": 0.055131, "selic": 0.0511}, {"date": "2025-10-20", "cdi": 0.055131, "selic": 0.0511}, {"date": "2025-10-21", "cdi": 0.055131, "selic": 0.0511}, {"date": "2025-10-22", "cdi": 0.055131, "selic": 0.0511}, {"date": "2025-10-23", "cdi": 0.055131, "selic": 0.0511}, {"date": "2025-10-24", "cdi": 0.055131, "selic": 0.0511}, {"date": "2025-10-27", "cdi": 0.055131, "selic": 0.0511}, {"date": "2025-10-28", "cdi": 0.055131, "selic": 0.0511}, {"date": "2025-10-29", "cdi": 0.055131, "selic": 0.0511}, {"date": "2025-10-30", "cdi": 0.055131, "selic": 0.0511}, {"date": "2025-10-31", "cdi": 0.055131, "selic": 0.0511}, {"date": "2025-11-03", "cdi": 0.055131, "selic": 0.0511}, {"date": "2025-11-04", "cdi": 0.055131, "selic": 0.0511}, {"date": "2025-11-05", "cdi": 0.055131, "selic": 0.0511}, {"date": "2025-11-06", "cdi": 0.055131, "selic": 0.0511}, {"date": "2025-11-07", "cdi": 0.055131, "selic": 0.0511}, {"date": "2025-11-10", "cdi": 0.055131, "selic": 0.0511}, {"date": "2025-11-11", "cdi": 0.055131, "selic": 0.0511}, {"date": "2025-11-12", "cdi": 0.055131, "selic": 0.0511}, {"date": "2025-11-13", "cdi": 0.055131, "selic": 0.0511}, {"date": "2025-11-14", "cdi": 0.055131, "selic": 0.0511}, {"date": "2025-11-17", "cdi": 0.055131, "selic": 0.0511}, {"date": "2025-11-18", "cdi": 0.055131, "selic": 0.0511}, {"date": "2025-11-19", "cdi": 0.055131, "selic": 0.0511}, {"date": "2025-11-21", "cdi": 0.055131, "selic": 0.0511}, {"date": "2025-11-24", "cdi": 0.055131, "selic": 0.0511}, {"date": "2025-11-25", "cdi": 0.055131, "selic": 0.0511}, {"date": "2025-11-26", "cdi": 0.055131, "selic": 0.0511}, {"date": "2025-11-27", "cdi": 0.055131, "selic": 0.0511}, {"date": "2025-11-28", "cdi": 0.055131, "selic": 0.0511}, {"date": "2025-12-01", "cdi": 0.055131, "selic": 0.0511}, {"date": "2025-12-02", "cdi": 0.055131, "selic": 0.0511}, {"date": "2025-12-03", "cdi": 0.055131, "selic": 0.0511}, {"date": "2025-12-04", "cdi": 0.055131, "selic": 0.0511}, {"date": "2025-12-05", "cdi": 0.055131, "selic": 0.0511}, {"date": "2025-12-08", "cdi": 0.055131, "selic": 0.0511}, {"date": "2025-12-09", "cdi": 0.055131, "selic": 0.0511}, {"date": "2025-12-10", "cdi": 0.055131, "selic": 0.0511}, {"date": "2025-12-11", "cdi": 0.055131, "selic": 0.0511}, {"date": "2025-12-12", "cdi": 0.055131, "selic": 0.0511}, {"date": "2025-12-15", "cdi": 0.055131, "selic": 0.0511}, {"date": "2025-12-16", "cdi": 0.055131, "selic": 0.0511}, {"date": "2025-12-17", "cdi": 0.055131, "selic": 0.0511}, {"date": "2025-12-18", "cdi": 0.055131, "selic": 0.0511}, {"date": "2025-12-19", "cdi": 0.055131, "selic": 0.0511}, {"date": "2025-12-22", "cdi": 0.055131, "selic": 0.0511}, {"date": "2025-12-23", "cdi": 0.055131, "selic": 0.0511}, {"date": "2025-12-24", "cdi": 0.055131, "selic": 0.0511}, {"date": "2025-12-26", "cdi": 0.055131, "selic": 0.0511}, {"date": "2025-12-29", "cdi": 0.055131, "selic": 0.0511}, {"date": "2025-12-30", "cdi": 0.055131, "selic": 0.0511}, {"date": "2025-12-31", "cdi": 0.055131, "selic": 0.0511}, {"date": "2026-01-02", "cdi": 0.055131, "selic": 0.0511}, {"date": "2026-01-05", "cdi": 0.055131, "selic": 0.0511}, {"date": "2026-01-06", "cdi": 0.055131, "selic": 0.0511}, {"date": "2026-01-07", "cdi": 0.055131, "selic": 0.0511}, {"date": "2026-01-08", "cdi": 0.055131, "selic": 0.0511}, {"date": "2026-01-09", "cdi": 0.055131, "selic": 0.0511}, {"date": "2026-01-12", "cdi": 0.055131, "selic": 0.0511}, {"date": "2026-01-13", "cdi": 0.055131, "selic": 0.0511}, {"date": "2026-01-14", "cdi": 0.055131, "selic": 0.0511}, {"date": "2026-01-15", "cdi": 0.055131, "selic": 0.0511}, {"date": "2026-01-16", "cdi": 0.055131, "selic": 0.0511}, {"date": "2026-01-19", "cdi": 0.055131, "selic": 0.0511}, {"date": "2026-01-20", "cdi": 0.055131, "selic": 0.0511}, {"date": "2026-01-21", "cdi": 0.055131, "selic": 0.0511}, {"date": "2026-01-22", "cdi": 0.055131, "selic": 0.0511}, {"date": "2026-01-23", "cdi": 0.055131, "selic": 0.0511}, {"date": "2026-01-26", "cdi": 0.055131, "selic": 0.0511}, {"date": "2026-01-27", "cdi": 0.055131, "selic": 0.0511}, {"date": "2026-01-28", "cdi": 0.055131, "selic": 0.0511}, {"date": "2026-01-29", "cdi": 0.055131, "selic": 0.0511}, {"date": "2026-01-30", "cdi": 0.055131, "selic": 0.0511}, {"date": "2026-02-02", "cdi": 0.055131, "selic": 0.0511}, {"date": "2026-02-03", "cdi": 0.055131, "selic": 0.0511}, {"date": "2026-02-04", "cdi": 0.055131, "selic": 0.0511}, {"date": "2026-02-05", "cdi": 0.055131, "selic": 0.0511}, {"date": "2026-02-06", "cdi": 0.055131, "selic": 0.0511}, {"date": "2026-02-09", "cdi": 0.055131, "selic": 0.0511}, {"date": "2026-02-10", "cdi": 0.055131, "selic": 0.0511}, {"date": "2026-02-11", "cdi": 0.055131, "selic": 0.0511}, {"date": "2026-02-12", "cdi": 0.055131, "selic": 0.0511}, {"date": "2026-02-13", "cdi": 0.055131, "selic": 0.0511}, {"date": "2026-02-18", "cdi": 0.055131, "selic": 0.0511}, {"date": "2026-02-19", "cdi": 0.055131, "selic": 0.0511}, {"date": "2026-02-20", "cdi": 0.055131, "selic": 0.0511}, {"date": "2026-02-23", "cdi": 0.055131, "selic": 0.0511}, {"date": "2026-02-24", "cdi": 0.055131, "selic": 0.0511}, {"date": "2026-02-25", "cdi": 0.055131, "selic": 0.0511}, {"date": "2026-02-26", "cdi": 0.055131, "selic": 0.0511}, {"date": "2026-02-27", "cdi": 0.055131, "selic": 0.0511}, {"date": "2026-03-02", "cdi": 0.055131, "selic": 0.0511}, {"date": "2026-03-03", "cdi": 0.055131, "selic": 0.0511}, {"date": "2026-03-04", "cdi": 0.055131, "selic": 0.0511}, {"date": "2026-03-05", "cdi": 0.055131, "selic": 0.0511}, {"date": "2026-03-06", "cdi": 0.055131, "selic": 0.0511}, {"date": "2026-03-09", "cdi": 0.055131, "selic": 0.0511}, {"date": "2026-03-10", "cdi": 0.055131, "selic": 0.0511}, {"date": "2026-03-11", "cdi": 0.055131, "selic": 0.0511}, {"date": "2026-03-12", "cdi": 0.055131, "selic": 0.0511}, {"date": "2026-03-13", "cdi": 0.055131, "selic": 0.0511}, {"date": "2026-03-16", "cdi": 0.055131, "selic": 0.0511}, {"date": "2026-03-17", "cdi": 0.055131, "selic": 0.0511}, {"date": "2026-03-18", "cdi": 0.055131, "selic": 0.0511}, {"date": "2026-03-19", "cdi": 0.054266, "selic": 0.0511}, {"date": "2026-03-20", "cdi": 0.054266, "selic": 0.0511}, {"date": "2026-03-23", "cdi": 0.054266, "selic": 0.0511}, {"date": "2026-03-24", "cdi": 0.054266, "selic": 0.0511}, {"date": "2026-03-25", "cdi": 0.054266, "selic": 0.0511}, {"date": "2026-03-26", "cdi": 0.054266, "selic": 0.0511}, {"date": "2026-03-27", "cdi": 0.054266, "selic": 0.0511}, {"date": "2026-03-30", "cdi": 0.054266, "selic": 0.0511}, {"date": "2026-03-31", "cdi": 0.054266, "selic": 0.0511}, {"date": "2026-04-01", "cdi": 0.054266, "selic": 0.0511}, {"date": "2026-04-02", "cdi": 0.054266, "selic": 0.0511}, {"date": "2026-04-06", "cdi": 0.054266, "selic": 0.0511}, {"date": "2026-04-07", "cdi": 0.054266, "selic": 0.0511}, {"date": "2026-04-08", "cdi": 0.054266, "selic": 0.0511}, {"date": "2026-04-09", "cdi": 0.054266, "selic": 0.0511}, {"date": "2026-04-10", "cdi": 0.054266, "selic": 0.0511}, {"date": "2026-04-13", "cdi": 0.054266, "selic": 0.0511}, {"date": "2026-04-14", "cdi": 0.054266, "selic": 0.0511}, {"date": "2026-04-15", "cdi": 0.054266, "selic": 0.0511}, {"date": "2026-04-16", "cdi": 0.054266, "selic": 0.0511}, {"date": "2026-04-17", "cdi": 0.054266, "selic": 0.0511}, {"date": "2026-04-20", "cdi": 0.054266, "selic": 0.0511}, {"date": "2026-04-22", "cdi": 0.054266, "selic": 0.0511}, {"date": "2026-04-23", "cdi": 0.054266, "selic": 0.0511}, {"date": "2026-04-24", "cdi": 0.054266, "selic": 0.0511}, {"date": "2026-04-27", "cdi": 0.054266, "selic": 0.0511}, {"date": "2026-04-28", "cdi": 0.054266, "selic": 0.0511}, {"date": "2026-04-29", "cdi": 0.054266, "selic": 0.0511}, {"date": "2026-04-30", "cdi": 0.0534, "selic": 0.0511}, {"date": "2026-05-04", "cdi": 0.0534, "selic": 0.0511}, {"date": "2026-05-05", "cdi": 0.0534, "selic": 0.0511}, {"date": "2026-05-06", "cdi": 0.0534, "selic": 0.0511}, {"date": "2026-05-07", "cdi": 0.0534, "selic": 0.0511}, {"date": "2026-05-08", "cdi": 0.0534, "selic": 0.0511}, {"date": "2026-05-11", "cdi": 0.0534, "selic": 0.0511}, {"date": "2026-05-12", "cdi": 0.0534, "selic": 0.0511}, {"date": "2026-05-13", "cdi": 0.0534, "selic": 0.0511}, {"date": "2026-05-14", "cdi": 0.0534, "selic": 0.0511}, {"date": "2026-05-15", "cdi": 0.0534, "selic": 0.0511}, {"date": "2026-05-18", "cdi": 0.0534, "selic": 0.0511}, {"date": "2026-05-19", "cdi": 0.0534, "selic": 0.0511}, {"date": "2026-05-20", "cdi": 0.0534, "selic": 0.0511}, {"date": "2026-05-21", "cdi": 0.0534, "selic": 0.0511}, {"date": "2026-05-22", "cdi": 0.0534, "selic": 0.0511}, {"date": "2026-05-25", "cdi": 0.0534, "selic": 0.0511}, {"date": "2026-05-26", "cdi": 0.0534, "selic": 0.0511}, {"date": "2026-05-27", "cdi": 0.0534, "selic": 0.0511}, {"date": "2026-05-28", "cdi": 0.0534, "selic": 0.0511}, {"date": "2026-05-29", "cdi": 0.0534, "selic": 0.0511}, {"date": "2026-06-01", "cdi": 0.0534, "selic": 0.0511}, {"date": "2026-06-02", "cdi": 0.0534, "selic": 0.0511}, {"date": "2026-06-03", "cdi": 0.0534, "selic": 0.0511}, {"date": "2026-06-05", "cdi": 0.0534, "selic": 0.0511}, {"date": "2026-06-08", "cdi": 0.0534, "selic": 0.0511}, {"date": "2026-06-09", "cdi": 0.0534, "selic": 0.0511}, {"date": "2026-06-10", "cdi": 0.0534, "selic": 0.0511}, {"date": "2026-06-11", "cdi": 0.0534, "selic": 0.0511}, {"date": "2026-06-12", "cdi": 0.0534, "selic": 0.0511}, {"date": "2026-06-15", "cdi": 0.0534, "selic": 0.0511}, {"date": "2026-06-16", "cdi": 0.0534, "selic": 0.0511}, {"date": "2026-06-17", "cdi": 0.0534, "selic": 0.0511}, {"date": "2026-06-18", "cdi": 0.052531, "selic": 0.0511}, {"date": "2026-06-19", "cdi": 0.052531, "selic": 0.0511}, {"date": "2026-06-22", "cdi": 0.052531, "selic": 0.0511}, {"date": "2026-06-23", "cdi": 0.052531, "selic": 0.0511}, {"date": "2026-06-24", "cdi": 0.052531, "selic": 0.0511}, {"date": "2026-06-25", "cdi": 0.052531, "selic": 0.0511}, {"date": "2026-06-26", "cdi": 0.052531, "selic": 0.0511}, {"date": "2026-06-29", "cdi": 0.052531, "selic": 0.0511}, {"date": "2026-06-30", "cdi": 0.052531, "selic": 0.0511}, {"date": "2026-07-01", "cdi": 0.052531, "selic": 0.0511}, {"date": "2026-07-02", "cdi": 0.052531, "selic": 0.0511}, {"date": "2026-07-03", "cdi": 0.052531, "selic": 0.0511}, {"date": "2026-07-06", "cdi": 0.052531, "selic": 0.0511}, {"date": "2026-07-07", "cdi": 0.052531, "selic": 0.0511}, {"date": "2026-07-08", "cdi": 0.052531, "selic": 0.0511}, {"date": "2026-07-09", "cdi": 0.052531, "selic": 0.0511}, {"date": "2026-07-10", "cdi": 0.052531, "selic": 0.0511}, {"date": "2026-07-13", "cdi": 0.052531, "selic": 0.0511}, {"date": "2026-07-14", "cdi": 0.052531, "selic": 0.0511}, {"date": "2026-07-15", "cdi": 0.052531, "selic": 0.0511}, {"date": "2026-07-16", "cdi": 0.052531, "selic": 0.0511}, {"date": "2026-07-17", "cdi": 0.052531, "selic": 0.0511}, {"date": "2026-07-20", "cdi": 0.052531, "selic": 0.0511}, {"date": "2026-07-21", "cdi": 0.052531, "selic": 0.0511}, {"date": "2026-07-22", "cdi": 0.052531, "selic": 0.0511}, {"date": "2026-07-23", "cdi": 0.052531, "selic": 0.0511}, {"date": "2026-07-24", "cdi": 0.052531, "selic": 0.0511}, {"date": "2026-07-27", "cdi": 0.052531, "selic": 0.0511}, {"date": "2026-07-28", "cdi": 0.052531, "selic": 0.0511}, {"date": "2026-07-29", "cdi": 0.052531, "selic": 0.0511}, {"date": "2026-07-30", "cdi": 0.052531, "selic": 0.0511}, {"date": "2026-07-31", "cdi": 0.052531, "selic": 0.0511}, {"date": "2026-08-03", "cdi": 0.052531, "selic": 0.0511}, {"date": "2026-08-04", "cdi": 0.052531, "selic": 0.0511}, {"date": "2026-08-05", "cdi": 0.052531, "selic": 0.0511}, {"date": "2026-08-06", "cdi": 0.05166, "selic": 0.0511}, {"date": "2026-08-07", "cdi": 0.05166, "selic": 0.0511}, {"date": "2026-08-10", "cdi": 0.05166, "selic": 0.0511}, {"date": "2026-08-11", "cdi": 0.05166, "selic": 0.0511}, {"date": "2026-08-12", "cdi": 0.05166, "selic": 0.0511}, {"date": "2026-08-13", "cdi": 0.05166, "selic": 0.0511}, {"date": "2026-08-14", "cdi": 0.05166, "selic": 0.0511}, {"date": "2026-08-17", "cdi": 0.05166, "selic": 0.0511}, {"date": "2026-08-18", "cdi": 0.05166, "selic": 0.0511}, {"date": "2026-08-19", "cdi": 0.05166, "selic": 0.0511}, {"date": "2026-08-20", "cdi": 0.05166, "selic": 0.0511}, {"date": "2026-08-21", "cdi": 0.05166, "selic": 0.0511}, {"date": "2026-08-24", "cdi": 0.05166, "selic": 0.0511}, {"date": "2026-08-25", "cdi": 0.05166, "selic": 0.0511}, {"date": "2026-08-26", "cdi": 0.05166, "selic": 0.0511}, {"date": "2026-08-27", "cdi": 0.05166, "selic": 0.0511}, {"date": "2026-08-28", "cdi": 0.05166, "selic": 0.0511}, {"date": "2026-08-31", "cdi": 0.05166, "selic": 0.0511}, {"date": "2026-09-01", "cdi": 0.05166, "selic": 0.0511}, {"date": "2026-09-02", "cdi": 0.05166, "selic": 0.0511}, {"date": "2026-09-03", "cdi": 0.05166, "selic": 0.0511}, {"date": "2026-09-04", "cdi": 0.05166, "selic": 0.0511}, {"date": "2026-09-08", "cdi": 0.05166, "selic": 0.0511}, {"date": "2026-09-09", "cdi": 0.05166, "selic": 0.0511}, {"date": "2026-09-10", "cdi": 0.05166, "selic": 0.0511}, {"date": "2026-09-11", "cdi": 0.05166, "selic": 0.0511}, {"date": "2026-09-14", "cdi": 0.05166, "selic": 0.0511}, {"date": "2026-09-15", "cdi": 0.05166, "selic": 0.0511}, {"date": "2026-09-16", "cdi": 0.05166, "selic": 0.0511}, {"date": "2026-09-17", "cdi": 0.050788, "selic": 0.0511}, {"date": "2026-09-18", "cdi": 0.050788, "selic": 0.0511}, {"date": "2026-09-21", "cdi": 0.050788, "selic": 0.0511}, {"date": "2026-09-22", "cdi": 0.050788, "selic": 0.0511}, {"date": "2026-09-23", "cdi": 0.050788, "selic": 0.0511}, {"date": "2026-09-24", "cdi": 0.050788, "selic": 0.0511}, {"date": "2026-09-25", "cdi": 0.050788, "selic": 0.0511}, {"date": "2026-09-28", "cdi": 0.050788, "selic": 0.0511}, {"date": "2026-09-29", "cdi": 0.050788, "selic": 0.0511}, {"date": "2026-09-30", "cdi": 0.050788, "selic": 0.0511}, {"date": "2026-10-01", "cdi": 0.050788, "selic": 0.0511}, {"date": "2026-10-02", "cdi": 0.050788, "selic": 0.0511}, {"date": "2026-10-05", "cdi": 0.050788, "selic": 0.0511}, {"date": "2026-10-06", "cdi": 0.050788, "selic": 0.0511}, {"date": "2026-10-07", "cdi": 0.050788, "selic": 0.0511}, {"date": "2026-10-08", "cdi": 0.050788, "selic": 0.0511}, {"date": "2026-10-09", "cdi": 0.050788, "selic": 0.0511}, {"date": "2026-10-13", "cdi": 0.050788, "selic": 0.0511}, {"date": "2026-10-14", "cdi": 0.050788, "selic": 0.0511}, {"date": "2026-10-15", "cdi": 0.050788, "selic": 0.0511}, {"date": "2026-10-16", "cdi": 0.050788, "selic": 0.0511}, {"date": "2026-10-19", "cdi": 0.050788, "selic": 0.0511}, {"date": "2026-10-20", "cdi": 0.050788, "selic": 0.0511}, {"date": "2026-10-21", "cdi": 0.050788, "selic": 0.0511}, {"date": "2026-10-22", "cdi": 0.050788, "selic": 0.0511}, {"date": "2026-10-23", "cdi": 0.050788, "selic": 0.0511}, {"date": "2026-10-26", "cdi": 0.050788, "selic": 0.0511}, {"date": "2026-10-27", "cdi": 0.050788, "selic": 0.0511}, {"date": "2026-10-28", "cdi": 0.050788, "selic": 0.0511}, {"date": "2026-10-29", "cdi": 0.050788, "selic": 0.0511}, {"date": "2026-10-30", "cdi": 0.050788, "selic": 0.0511}, {"date": "2026-11-03", "cdi": 0.050788, "selic": 0.0511}, {"date": "2026-11-04", "cdi": 0.050788, "selic": 0.0511}, {"date": "2026-11-05", "cdi": 0.050788, "selic": 0.0511}, {"date": "2026-11-06", "cdi": 0.050788, "selic": 0.0511}, {"date": "2026-11-09", "cdi": 0.050788, "selic": 0.0511}, {"date": "2026-11-10", "cdi": 0.050788, "selic": 0.0511}, {"date": "2026-11-11", "cdi": 0.050788, "selic": 0.0511}, {"date": "2026-11-12", "cdi": 0.050788, "selic": 0.0511}, {"date": "2026-11-13", "cdi": 0.050788, "selic": 0.0511}, {"date": "2026-11-16", "cdi": 0.050788, "selic": 0.0511}, {"date": "2026-11-17", "cdi": 0.050788, "selic": 0.0511}, {"date": "2026-11-18", "cdi": 0.050788, "selic": 0.0511}, {"date": "2026-11-19", "cdi": 0.050788, "selic": 0.0511}, {"date": "2026-11-23", "cdi": 0.050788, "selic": 0.0511}, {"date": "2026-11-24", "cdi": 0.050788, "selic": 0.0511}, {"date": "2026-11-25", "cdi": 0.050788, "selic": 0.0511}, {"date": "2026-11-26", "cdi": 0.050788, "selic": 0.0511}, {"date": "2026-11-27", "cdi": 0.050788, "selic": 0.0511}, {"date": "2026-11-30", "cdi": 0.050788, "selic": 0.0511}, {"date": "2026-12-01", "cdi": 0.050788, "selic": 0.0511}, {"date": "2026-12-02", "cdi": 0.050788, "selic": 0.0511}, {"date": "2026-12-03", "cdi": 0.050788, "selic": 0.0511}, {"date": "2026-12-04", "cdi": 0.050788, "selic": 0.0511}, {"date": "2026-12-07", "cdi": 0.050788, "selic": 0.0511}, {"date": "2026-12-08", "cdi": 0.050788, "selic": 0.0511}, {"date": "2026-12-09", "cdi": 0.050788, "selic": 0.0511}, {"date": "2026-12-10", "cdi": 0.050788, "selic": 0.0511}], "app_url": "https://cdi-monitor-1--0f1trrp3.preview.emergentagent.com", "generated_at": "2026-12-11T21:36:36.222095+00:00"};
+const APP_API = (SNAPSHOT.app_url || "") + "/api";
+
+// ---- estado ----
+const state = {
+  overview: SNAPSHOT.overview,
+  history: SNAPSHOT.history || [],
+  status: "local", // local | live | sync
+  amount: 10000,
+  days: 360,
+  timeframe: 30,
+  sortDesc: true,
+  productId: "",
+};
+
+// ---- matemática idêntica à do backend (routers/cdi.py) ----
+const TRADING_DAYS = 252;
+const PRODUCTS = [
+  { id: "cdb-120", name: "CDB 120% do CDI", product_type: "CDB", rate_label: "120% do CDI", kind: "cdi", pct: 1.20, tax_free: false },
+  { id: "cdb-110", name: "CDB 110% do CDI", product_type: "CDB", rate_label: "110% do CDI", kind: "cdi", pct: 1.10, tax_free: false },
+  { id: "cdb-100", name: "CDB 100% do CDI", product_type: "CDB", rate_label: "100% do CDI", kind: "cdi", pct: 1.00, tax_free: false },
+  { id: "lci-90", name: "LCI/LCA 90% do CDI", product_type: "LCI/LCA", rate_label: "90% do CDI", kind: "cdi", pct: 0.90, tax_free: true },
+  { id: "tesouro-selic", name: "Tesouro Selic", product_type: "Tesouro Nacional", rate_label: "100% da Selic", kind: "selic", tax_free: false, custody_aa: 0.20 },
+  { id: "poupanca", name: "Poupança", product_type: "Poupança", rate_label: "Taxa da poupança", kind: "poupanca", tax_free: true },
+];
+
+const annualFromDaily = (d) => (Math.pow(1 + d / 100, TRADING_DAYS) - 1) * 100;
+const dailyFromAnnual = (a) => (Math.pow(1 + a / 100, 1 / TRADING_DAYS) - 1) * 100;
+const poupancaDaily = (m) => (Math.pow(1 + m / 100, 1 / 30) - 1) * 100;
+const irForDays = (d) => (d <= 180 ? 22.5 : d <= 360 ? 20 : d <= 720 ? 17.5 : 15);
+
+function buildRank(cdiDaily, selicDaily, poupancaD, amount, days) {
+  const ir = irForDays(days);
+  const rows = PRODUCTS.map((p) => {
+    let gross;
+    if (p.kind === "cdi") gross = p.pct * cdiDaily;
+    else if (p.kind === "selic") gross = selicDaily - p.custody_aa / TRADING_DAYS;
+    else gross = poupancaD;
+    const net = p.tax_free ? gross : gross * (1 - ir / 100);
+    const annualNet = (Math.pow(1 + net / 100, TRADING_DAYS) - 1) * 100;
+    return {
+      id: p.id, name: p.name, product_type: p.product_type, rate_label: p.rate_label,
+      tax_free: p.tax_free, ir_percent: p.tax_free ? 0 : ir,
+      daily_gross: gross, daily_net: net, annual_net: annualNet,
+      yield_amount_daily: (amount * net) / 100,
+      yield_amount_horizon: amount * (Math.pow(1 + net / 100, days) - 1),
+      beats_cdi: net >= cdiDaily,
+    };
+  });
+  rows.sort((a, b) => b.daily_net - a.daily_net);
+  return rows;
+}
+
+function compoundSince(history, prefix) {
+  let f = 1;
+  for (const p of history) if (p.date && p.date.startsWith(prefix)) f *= 1 + p.cdi / 100;
+  return (f - 1) * 100;
+}
+function compoundLast(history, n) {
+  let f = 1;
+  for (const p of history.slice(-n)) f *= 1 + p.cdi / 100;
+  return (f - 1) * 100;
+}
+
+// ---- formatadores pt-BR ----
+const fmtPct = (v, d = 2) => v.toLocaleString("pt-BR", { minimumFractionDigits: d, maximumFractionDigits: d }) + "%";
+const fmtBRL = (v, d = 2) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL", minimumFractionDigits: d, maximumFractionDigits: d });
+const fmtBRL0 = (v) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 });
+const fmtDateBR = (iso) => {
+  if (!iso) return "--";
+  const [y, m, d] = iso.split("-");
+  return d && m && y ? d + "/" + m + "/" + y : iso;
+};
+const fmtDateTimeBR = (s) => {
+  if (!s) return "--";
+  const dt = new Date(s);
+  return isNaN(dt) ? "--" : dt.toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+};
+
+// ---- contador animado (respeita prefers-reduced-motion) ----
+function setAnimated(el, target, decimals, prefix = "", suffix = "") {
+  const start = parseFloat(el.dataset.v || "0") || 0;
+  el.dataset.v = String(target);
+  const paint = (v) => { el.textContent = prefix + v.toLocaleString("pt-BR", { minimumFractionDigits: decimals, maximumFractionDigits: decimals }) + suffix; };
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) { paint(target); return; }
+  const t0 = performance.now(), dur = 800;
+  (function frame(t) {
+    const k = Math.min(1, (t - t0) / dur);
+    paint(start + (target - start) * (1 - Math.pow(1 - k, 3)));
+    if (k < 1) requestAnimationFrame(frame);
+  })(t0);
+}
+
+const $ = (id) => document.getElementById(id);
+
+// ---- sincronização com o painel web (com internet) ----
+async function fetchLive() {
+  state.status = "sync";
+  renderStatus();
+  try {
+    const [o, h] = await Promise.all([
+      fetch(APP_API + "/cdi/overview").then((r) => { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); }),
+      fetch(APP_API + "/cdi/history?days=1260").then((r) => { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); }),
+    ]);
+    state.overview = o;
+    state.history = h;
+    state.status = "live";
+  } catch (e) {
+    state.status = "local"; // sem internet ou serviço indisponível: mantém os dados embutidos
+  }
+  renderAll();
+}
+
+function renderStatus() {
+  const dot = $("status-dot"), txt = $("status-text");
+  dot.classList.toggle("live", state.status === "live");
+  txt.textContent = state.status === "live" ? "Ao vivo (painel web)"
+    : state.status === "sync" ? "Sincronizando…"
+    : "Dados embutidos (sem conexão)";
+}
+
+// ---- renders ----
+function currentRank() {
+  const o = state.overview || {};
+  return buildRank(o.cdi_daily || 0, o.selic_daily || 0, poupancaDaily(o.poupanca_monthly || 0), state.amount, state.days);
+}
+
+function renderHero() {
+  const o = state.overview || {};
+  setAnimated($("hero-cdi-daily"), o.cdi_daily || 0, 4, "", "% ao dia");
+  $("hero-cdi-annual").textContent = fmtPct(o.cdi_annual || 0);
+  $("hero-cdi-brl").textContent = fmtBRL(10000 * (o.cdi_daily || 0) / 100) + " por R$ 10.000 em um dia útil";
+  setAnimated($("hero-selic"), o.selic_meta || 0, 2, "", "% a.a.");
+  $("hero-selic-daily").textContent = fmtPct(o.selic_daily || 0, 4);
+  $("hero-ipca").textContent = "IPCA 12 meses: " + fmtPct(o.ipca_12m || 0);
+  setAnimated($("hero-spread"), (o.cdi_annual || 0) - (o.selic_meta || 0), 2, "", " p.p.");
+  $("hero-trend").textContent = "CDI acompanha a Selic com desconto padrão";
+  $("hero-poupanca").textContent = "Poupança hoje: " + fmtPct(o.poupanca_monthly || 0) + " a.m.";
+  $("last-updated").textContent = "Atualizado " + fmtDateTimeBR(o.updated_at);
+}
+
+function renderSpotlight() {
+  const champ = currentRank()[0];
+  if (!champ) return;
+  $("champ-name").textContent = champ.name;
+  $("champ-desc").textContent = "Maior rendimento líquido entre os " + PRODUCTS.length + " produtos monitorados";
+  setAnimated($("champ-yield"), champ.daily_net, 4, "", "% ao dia");
+  $("champ-gross").textContent = fmtPct(champ.daily_gross, 4);
+  $("champ-annual").textContent = fmtPct(champ.annual_net);
+  $("champ-ir").textContent = champ.tax_free ? "isento" : fmtPct(champ.ir_percent, 1);
+  $("champ-brl").textContent = fmtBRL(champ.yield_amount_daily);
+  $("champ-taxfree").hidden = !champ.tax_free;
+}
+
+function renderSimulator() {
+  const rows = currentRank();
+  if (!state.productId || !rows.some((r) => r.id === state.productId)) state.productId = rows[0] ? rows[0].id : "";
+  const sel = $("sim-product");
+  if (sel.options.length !== rows.length) {
+    sel.innerHTML = rows.map((r) => '<option value="' + r.id + '">' + r.name + "</option>").join("");
+  }
+  sel.value = state.productId;
+  const row = rows.find((r) => r.id === state.productId);
+  $("sim-result-label").textContent = "Resultado líquido em " + state.days + " dias úteis";
+  if (row) {
+    setAnimated($("sim-result"), row.yield_amount_horizon, 2, "R$ ");
+    $("sim-result-sub").textContent = "Taxa líquida de " + fmtPct(row.annual_net) + " a.a. já descontado IR" + (row.tax_free ? "" : " (" + fmtPct(row.ir_percent, 1) + ")");
+  }
+}
+
+function renderChart() {
+  const pts = state.history.slice(-state.timeframe);
+  const wrap = $("chart");
+  if (!pts.length) { wrap.innerHTML = '<div class="empty">Sem histórico disponível neste arquivo.</div>'; return; }
+  const W = 1000, H = 300, L = 60, R = 12, T = 12, B = 30;
+  const iw = W - L - R, ih = H - T - B;
+  const vals = pts.flatMap((p) => [p.cdi, p.selic]);
+  let min = Math.min.apply(null, vals), max = Math.max.apply(null, vals);
+  const margin = Math.max((max - min) * 0.15, 0.001);
+  min -= margin; max += margin;
+  const x = (i) => L + (pts.length === 1 ? iw / 2 : (i / (pts.length - 1)) * iw);
+  const y = (v) => T + (1 - (v - min) / (max - min)) * ih;
+  const path = (key) => pts.map((p, i) => (i ? "L" : "M") + x(i).toFixed(1) + " " + y(p[key]).toFixed(3)).join(" ");
+  let grid = "";
+  for (let g = 0; g <= 4; g++) {
+    const v = min + ((max - min) * g) / 4, yy = y(v);
+    grid += '<line x1="' + L + '" y1="' + yy.toFixed(1) + '" x2="' + (W - R) + '" y2="' + yy.toFixed(1) + '" stroke="#1E293B" stroke-dasharray="3 3"/>' +
+      '<text x="' + (L - 8) + '" y="' + (yy + 4).toFixed(1) + '" fill="#64748B" font-size="11" text-anchor="end" font-family="monospace">' + v.toFixed(3) + "</text>";
+  }
+  const mid = Math.floor((pts.length - 1) / 2);
+  const xlab = (i, anchor) => '<text x="' + x(i).toFixed(1) + '" y="' + (H - 8) + '" fill="#64748B" font-size="11" text-anchor="' + anchor + '">' + fmtDateBR(pts[i].date) + "</text>";
+  wrap.innerHTML =
+    '<svg viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="Histórico do rendimento diário">' +
+    grid +
+    '<path d="' + path("cdi") + ' L ' + x(pts.length - 1).toFixed(1) + " " + y(min).toFixed(1) + " L " + x(0).toFixed(1) + " " + y(min).toFixed(1) + ' Z" fill="rgba(16,185,129,0.14)"/>' +
+    '<path d="' + path("cdi") + '" fill="none" stroke="#10B981" stroke-width="2"/>' +
+    '<path d="' + path("selic") + '" fill="none" stroke="#38BDF8" stroke-width="1.5" stroke-dasharray="5 4"/>' +
+    xlab(0, "start") + xlab(mid, "middle") + xlab(pts.length - 1, "end") +
+    "</svg>";
+}
+
+function renderAccumulated() {
+  const o = state.overview || {};
+  const h = state.history;
+  const dataDate = (o.data_date || (h.length ? h[h.length - 1].date : "")) || "";
+  const acc = {
+    month: compoundSince(h, dataDate.slice(0, 7)),
+    year: compoundSince(h, dataDate.slice(0, 4)),
+    ltm: compoundLast(h, TRADING_DAYS),
+    proj: annualFromDaily(o.cdi_daily || 0),
+  };
+  const cards = [
+    ["CDI acumulado no mês", "meses corridos até o último dia útil", acc.month, "metric-accumulated-month"],
+    ["CDI acumulado no ano", "janeiro até o último dia útil", acc.year, "metric-accumulated-year"],
+    ["Últimos 12 meses", "252 dias úteis anteriores", acc.ltm, "metric-accumulated-12m"],
+    ["Projeção anual", "252 dias úteis com a taxa do dia", acc.proj, "metric-accumulated-projection"],
+  ];
+  $("acc-grid").innerHTML = cards.map(([label, hint, val, tid]) =>
+    '<div class="card" data-testid="' + tid + '">' +
+    '<div class="card-label">' + label + "</div>" +
+    '<span class="big sm" data-v="0">--</span>' +
+    '<div class="muted-line">' + hint + "</div></div>"
+  ).join("");
+  const els = $("acc-grid").querySelectorAll(".big");
+  cards.forEach((c, i) => setAnimated(els[i], c[2], 2, "", "% a.a."));
+}
+
+function renderTable() {
+  const rows = currentRank().slice().sort((a, b) => (state.sortDesc ? b.daily_net - a.daily_net : a.daily_net - b.daily_net));
+  const champId = currentRank()[0] ? currentRank()[0].id : "";
+  $("rank-sub").textContent = "Rendimento por dia útil · horizonte de " + state.days + " dias úteis com IR de " + fmtPct(irForDays(state.days), 1) + " — LCI/LCA e poupança isentos";
+  $("rank-base").textContent = "Base: " + fmtBRL0(state.amount) + " investidos";
+  $("rank-body").innerHTML = rows.map((r, i) => {
+    const chips = [
+      r.id === champId ? '<span class="badge emerald">Melhor do dia</span>' : "",
+      r.tax_free ? '<span class="badge outline">Isento de IR</span>' : "",
+      !r.tax_free && r.beats_cdi ? '<span class="badge sky">Supera o CDI bruto</span>' : "",
+    ].join("");
+    return "<tr" + (r.id === champId ? ' class="champ"' : i % 2 === 1 ? ' class="alt"' : "") + ' data-testid="table-row-' + r.id + '">' +
+      '<td><div class="name">' + (r.id === champId ? "🏆 " : "") + r.name + '</div><div class="rate">' + r.rate_label + "</div></td>" +
+      "<td>" + r.product_type + "</td>" +
+      '<td class="num">' + fmtPct(r.daily_gross, 4) + "</td>" +
+      '<td class="num" style="color:var(--emerald);font-weight:700">' + fmtPct(r.daily_net, 4) + "</td>" +
+      '<td class="num">' + fmtPct(r.annual_net) + "</td>" +
+      '<td class="num">' + fmtBRL(r.yield_amount_daily) + "</td>" +
+      '<td><div class="chips">' + chips + "</div></td></tr>";
+  }).join("");
+}
+
+function renderAll() {
+  renderStatus();
+  renderHero();
+  renderSpotlight();
+  renderSimulator();
+  renderChart();
+  renderAccumulated();
+  renderTable();
+}
+
+// ---- controles ----
+const TIMEFRAMES = [
+  [7, "7D", "chart-timeframe-7d"],
+  [30, "30D", "chart-timeframe-30d"],
+  [90, "90D", "chart-timeframe-90d"],
+  [180, "180D", "chart-timeframe-180d"],
+  [252, "1A", "chart-timeframe-1y"],
+  [1260, "5A", "chart-timeframe-5y"],
+];
+$("tf-group").innerHTML = TIMEFRAMES.map(([d, l, tid]) =>
+  '<button class="tf' + (d === state.timeframe ? " active" : "") + '" data-days="' + d + '" data-testid="' + tid + '" aria-pressed="' + (d === state.timeframe) + '">' + l + "</button>"
+).join("");
+$("tf-group").addEventListener("click", (e) => {
+  const btn = e.target.closest(".tf");
+  if (!btn) return;
+  state.timeframe = Number(btn.dataset.days);
+  document.querySelectorAll(".tf").forEach((b) => {
+    const on = Number(b.dataset.days) === state.timeframe;
+    b.classList.toggle("active", on);
+    b.setAttribute("aria-pressed", String(on));
+  });
+  renderChart();
+});
+
+$("sort-net").addEventListener("click", () => { state.sortDesc = !state.sortDesc; renderTable(); });
+
+let amountTimer = null;
+$("sim-amount").addEventListener("input", (e) => {
+  clearTimeout(amountTimer);
+  amountTimer = setTimeout(() => {
+    const v = Number(e.target.value);
+    if (!isNaN(v) && v > 0) { state.amount = v; renderTable(); renderSpotlight(); renderSimulator(); }
+  }, 400);
+});
+$("sim-days").addEventListener("change", (e) => { state.days = Number(e.target.value); renderTable(); renderSimulator(); });
+$("sim-product").addEventListener("change", (e) => { state.productId = e.target.value; renderSimulator(); });
+$("btn-sync").addEventListener("click", fetchLive);
+
+// ---- rodapé com metadados do arquivo ----
+$("snap-date").textContent = fmtDateBR((state.overview || {}).data_date);
+$("generated-at").textContent = fmtDateTimeBR(SNAPSHOT.generated_at || null);
+if (SNAPSHOT.app_url) { $("app-link").href = SNAPSHOT.app_url; $("app-link").textContent = SNAPSHOT.app_url.replace("https://", ""); }
+
+// primeira pintura com os dados embutidos + tentativa de sincronização imediata
+renderAll();
+fetchLive();
+</script>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a687a4e9783ff559',t:'MTc5NzAyNTE4OQ=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a687a4e9783ff559',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script><script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"7f7b0fd8732c4326aae4b9d58d5c514a","spa":2}' crossorigin="anonymous"></script>
+</body>
+</html>
